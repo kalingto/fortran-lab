@@ -1,0 +1,79 @@
+# Implementation Plan: Vintage Supercomputer Lab
+
+Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the last days for polish, video, and write-up.
+
+- [x] 1. Project setup
+  - [x] 1.1 Init git repo, MIT `LICENSE`, `.gitignore` (must NOT ignore `.kiro/`), npm workspaces for `server` and `client`. _R9.1, R9.2_
+  - [x] 1.2 Add steering files in `.kiro/steering/` (stack, security rules, theme). _R9_
+  - [x] 1.3 Add Vitest and fast-check; add `npm test`.
+
+- [x] 2. Trace parsing (shared module)
+  - [x] 2.1 Implement `parseTrace` and `formatTrace` with Fortran `D`/`E` number handling. _R3.1-R3.5_
+  - [x] 2.2 Property test: round-trip. _R3.6_
+  - [x] 2.3 Property test: parser never throws; column counts are consistent. _R3.4_
+  - [x] 2.4 Unit tests for header, comments, NaN/Infinity, bad lines.
+
+- [x] 3. Sandbox image and Runner
+  - [x] 3.1 Write `sandbox/Dockerfile` (gfortran, non-root) and entrypoint script. _R2.1_
+  - [x] 3.2 Implement `runner.js` with `spawn`, limits, timeout kill, output cap, temp-dir cleanup. _R2.2-R2.8_
+  - [x] 3.3 Integration tests: success, compile error, infinite loop, output flood, no network, leftover containers. _R2, R8_
+  - [x] 3.4 Add a concurrency cap and `DOCKER_UNAVAILABLE` handling. _R8.2_
+
+- [x] 4. Presets
+  - [x] 4.1 Write `oscillator.f90`, `projectile.f90`, `threebody.f90` with `# t x v`-style headers. _R6_
+  - [x] 4.2 Verify each compiles and produces sane output (energy check for the three-body case).
+
+- [ ] 5. API server
+  - [ ] 5.1 Express app with `/api/health`, `/api/presets`, `/api/run`. _R2, R8.3_
+  - [ ] 5.2 Input validation, size limit, `form` allow-list, per-IP rate limit.
+  - [ ] 5.3 Supertest API tests.
+
+- [ ] 6. Frontend: editor and plots
+  - [ ] 6.1 Vite + React shell, Monaco editor, Fortran grammar, preset picker. _R1_
+  - [ ] 6.2 Run flow with status and error display. _R8.1_
+  - [ ] 6.3 `Plot2D` (time series and x–y path) with animation controls, pan, zoom. _R4.1-R4.4_
+  - [ ] 6.4 Min/max decimation for large traces; measure 100k rows. _R4.5_
+  - [ ] 6.5 `Plot3D` with Three.js and orbit controls. _R4.1_
+  - [ ] 6.6 Empty-state handling. _R4.6_
+
+- [ ] 7. Converter: rules provider
+  - [ ] 7.1 Tokenizer and parser for the supported subset (fixed and free form). _R5.3_
+  - [ ] 7.2 Python code generator with 1-based index helper and NumPy mapping.
+  - [ ] 7.3 `ConvertError` with line and construct for unsupported code. _R5.4_
+  - [ ] 7.4 Property test: output parses as Python or an error is thrown. _R5.4_
+  - [ ] 7.5 Preset equivalence test: Fortran vs Python outputs within 1e-6. _R5.7_
+
+- [ ] 8. Converter: providers and endpoint
+  - [ ] 8.1 Provider interface, `preset` fast path, `POST /api/convert`. _R5.2_
+  - [ ] 8.2 Rate limit for AI providers. _R5.9_
+  - [ ] 8.3 Optional `ollama` provider with output validation.
+  - [ ] 8.4 Optional `bedrock` provider using `@aws-sdk/client-bedrock-runtime` (Converse API); key and region from environment. _R5.8_
+
+- [ ] 9. Browser Python and comparison
+  - [ ] 9.1 Pyodide Web Worker with lazy load and NumPy. _R5.5_
+  - [ ] 9.2 Compare view with max abs/relative difference per column. _R5.6_
+
+- [ ] 10. Theme and polish (Costume Contest touches)
+  - [ ] 10.1 Phosphor green CRT style, scanlines, line-printer panel, punch-card loader. _R7.1_
+  - [ ] 10.2 Reduced-motion setting and contrast check. _R7.2, R7.3_
+  - [ ] 10.3 Skippable "resurrection" animation. _R7.4_
+
+- [ ] 11. Kiro workflow evidence
+  - [ ] 11.1 Add hooks: run tests on save of `*.f90` and `server/src/**`; lint on commit.
+  - [ ] 11.2 Optional MCP server (e.g. docs or GitHub) and note how it helped.
+  - [ ] 11.3 Write `KIRO_USAGE.md` covering specs, steering, hooks, MCP, PBT, and vibe-coding comparison. _R9.4_
+
+- [ ] 12. Packaging and deployment
+  - [ ] 12.1 `docker-compose.yml` for one-command start. _R9.5_
+  - [ ] 12.2 README, `ARCHITECTURE.md`, security notes. _R9.3_
+  - [ ] 12.3 Deploy to a dedicated small host (public URL) and smoke-test.
+
+- [ ] 13. Submission
+  - [ ] 13.1 Record a demo video under 3 minutes and upload it to YouTube (public).
+  - [ ] 13.2 Post a blog (bonus) and a social post with `#KiroweenHackathon26` (bonus).
+  - [ ] 13.3 Submit on Devpost with category **Resurrection**, GitHub URL, app URL, and write-up. _R9_
+
+## Stretch goals
+- [ ] S1. Rust/WebAssembly conversion target with a server-side `wasm-pack` build step.
+- [ ] S2. More presets (pendulum, Lorenz attractor).
+- [ ] S3. Shareable permalinks for programs.

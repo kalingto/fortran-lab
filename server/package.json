@@ -1,0 +1,7 @@
+{
+  "name": "@fortran-lab/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@fortran-lab/shared": "0.1.0" }
+}

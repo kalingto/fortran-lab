@@ -1,0 +1,25 @@
+{
+  "name": "fortran-lab",
+  "private": true,
+  "type": "module",
+  "description": "Vintage Supercomputer Lab: run Fortran in a gfortran sandbox and plot the results",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "shared",
+    "server"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "build:sandbox": "docker build -t fortran-lab-sandbox:latest sandbox",
+    "sandbox:run": "sh scripts/sandbox-run.sh"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2",
+    "vitest": "^5.1.0"
+  }
+}

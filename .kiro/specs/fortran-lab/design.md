@@ -1,0 +1,117 @@
+# Design: Vintage Supercomputer Lab
+
+## Architecture
+
+```
+Browser (React + Vite)
+ ├─ Editor (Monaco, Fortran)
+ ├─ Plot (Canvas 2D / Three.js 3D)
+ ├─ Pyodide worker (runs converted Python)
+ └─ API client
+        │ HTTPS JSON
+Node.js server (Express)
+ ├─ POST /api/run        → Runner → Docker (gfortran sandbox)
+ ├─ POST /api/convert    → Converter provider (rules | preset | ollama | bedrock)
+ ├─ GET  /api/presets
+ └─ GET  /api/health
+```
+
+## Repository layout
+
+```
+fortran-lab/
+├─ .kiro/{specs,steering,hooks}/
+├─ LICENSE (MIT), README.md, ARCHITECTURE.md, KIRO_USAGE.md
+├─ docker-compose.yml
+├─ sandbox/Dockerfile            # debian-slim + gfortran, non-root user
+├─ server/src/{index,runner,parseTrace,formatTrace,rateLimit}.js
+├─ server/src/converters/{index,rules,preset,ollama,bedrock}.js
+├─ server/test/
+├─ presets/{oscillator,projectile,threebody}.{f90,py}
+└─ client/src/{App,Editor,Plot2D,Plot3D,Compare,pyodideWorker}.jsx|js
+```
+
+## Components
+
+### Runner (`server/src/runner.js`)
+- Sends the source to the container on stdin (`docker run -i`). No bind mounts, so it also works when the server itself runs in a container with the Docker socket.
+- Uses `child_process.spawn('docker', [...args])` with an argument array. No shell, no string interpolation.
+- Container flags: `--rm -i --pull never --network none --read-only --tmpfs /work:rw,exec,size=16m,uid=1000,gid=1000 --memory 128m --memory-swap 128m --cpus 1 --pids-limit 64 --ulimit nofile=64:64 --ulimit core=0 --cap-drop ALL --security-opt no-new-privileges --user 1000:1000 --label fortran-lab.sandbox=1`.
+- Container entrypoint script: `sandbox/flab-run.sh` writes stdin to `/work/main.f90` (or `main.f`), compiles, prints the marker `__FLAB_RUN__` to stderr, then runs the program. A missing marker means compilation failed.
+- Wall-clock timeout kills the container with `docker kill` by name. Stdout is read through a size-capped buffer.
+- Fixed-form is chosen by file extension: `.f` for F77, `.f90` for free form. The client sends a `form` field (`fixed`|`free`), validated against an allow-list.
+
+### Trace parsing (`parseTrace.js`, `formatTrace.js`)
+- `parseTrace(text) → { columns, rows, warnings }`. Converts Fortran `D` exponents to `E`.
+- `formatTrace(trace) → text`. Together they satisfy the round-trip property (R3.6).
+- Rows are stored as `Float64Array` columns for fast plotting.
+
+### Converters (`server/src/converters`)
+- Interface: `convert({ source, form }) → { python, warnings } | throws ConvertError{ code, line, construct }`.
+- `rules`: tokenizer plus recursive-descent parser for the supported subset, then a Python code generator. Arrays are 1-based in Fortran, so generated code uses an index offset helper. `DO` loops with a constant stride become `for i in range(...)`. Vectorizable whole-array expressions map to NumPy.
+- `preset`: matches a SHA-256 of the normalized source to a stored `.py`. Used as a fast path and a safety net for the demo.
+- `ollama`, `bedrock`: send a fixed system prompt plus the source. The reply is validated: it must parse as Python (`ast.parse` check in a sandbox) and must print rows in the Trace format.
+- Provider is chosen with `CONVERTER_PROVIDER`. Default is `rules` with `preset` fallback.
+
+### Rate limiting
+- In-memory token bucket per client IP for `/api/convert` when the provider is `ollama` or `bedrock`. Per-IP limits also apply to `/api/run` (default 30 per minute) with a global concurrency cap of 4 containers.
+
+### Frontend
+- **Editor**: `@monaco-editor/react` with a custom Monarch Fortran grammar.
+- **Plot2D**: Canvas with a typed-array draw loop. For large traces, decimate by min/max per pixel column. Animation uses `requestAnimationFrame` and a cursor index.
+- **Plot3D**: Three.js line geometry with `OrbitControls`.
+- **Pyodide**: loaded lazily in a Web Worker so the UI stays responsive. The worker loads NumPy, runs the Python, captures stdout, and returns text for `parseTrace` (shared module between client and server).
+- **Compare view**: overlays Fortran and Python Traces, shows max absolute and relative difference per column.
+- **Theme**: CSS variables, phosphor glow with `text-shadow`, scanline overlay, `prefers-reduced-motion` support.
+
+## API
+
+`POST /api/run` body `{ source: string, form: "free"|"fixed" }`
+- 200 `{ trace, warnings, stderr, elapsedMs, truncated }`
+- 400 `{ code: "COMPILE_ERROR", messages: [{line, text}] }`
+- 400 `{ code: "SOURCE_TOO_LARGE" | "BAD_REQUEST" }`
+- 408 `{ code: "TIMEOUT" }`
+- 429 `{ code: "RATE_LIMITED" }`
+- 503 `{ code: "DOCKER_UNAVAILABLE" }`
+
+`POST /api/convert` body `{ source, form, provider? }`
+- 200 `{ python, provider, warnings }`
+- 422 `{ code: "UNSUPPORTED_CONSTRUCT", construct, line }`
+
+## Security
+
+| Threat | Mitigation |
+|---|---|
+| Malicious Fortran (`CALL SYSTEM`, file writes, fork bombs) | No network, read-only root, tmpfs only, pids/memory/CPU limits, dropped capabilities, non-root user, timeout |
+| Command injection | `spawn` with an argument array; source delivered as a file; `form` allow-listed |
+| Output flooding | Stdout cap and truncation flag |
+| Resource exhaustion | Source size cap, concurrency cap, per-IP rate limit |
+| AI key leakage | Keys read server-side from environment only; never sent to the client |
+| Untrusted converted Python | Runs only in the browser inside Pyodide in a Worker |
+
+Note: Docker is a strong but not perfect boundary. For a public deployment run the Runner on a dedicated host with no sensitive data.
+
+## Correctness properties (property-based tests, `fast-check`)
+
+1. **Trace round-trip**: for any generated Trace, `parseTrace(formatTrace(t))` equals `t`.
+2. **Parser robustness**: for arbitrary strings, `parseTrace` never throws and never returns rows with a wrong column count.
+3. **Fortran number parsing**: for any finite double, formatting in Fortran `D`/`E` style then parsing returns the same value within one ULP.
+4. **Preset equivalence**: for each Preset, converted Python output equals Fortran output within 1e-6 relative tolerance. For parameter perturbations (generated within safe ranges), the equivalence still holds.
+5. **Converter safety**: for arbitrary input, the `rules` converter either returns Python that passes `ast.parse` or throws `ConvertError`. It never returns partial code silently.
+6. **Sandbox limits**: any program that loops forever or prints without end terminates within the timeout and the output cap, and no container remains afterward (integration test).
+
+## Testing strategy
+- **Unit**: Vitest for parsing, formatting, converters, and rate limiting.
+- **Property**: `fast-check` for the properties above.
+- **Integration**: Supertest against the API with Docker available (skipped with a clear message otherwise). Includes compile error, timeout, output flood, and network-denied cases.
+- **Frontend**: component tests for the plot controls. A manual end-to-end script covers the demo flow.
+
+## Tooling constraints
+- Node 24 LTS (`.nvmrc` = 24, `engines.node >= 22`). Use current Vite, Vitest, Express and fast-check. ESM modules throughout.
+- The Docker image for the server uses `node:24`.
+
+## Key decisions
+- **Docker CLI via `spawn`** instead of a Docker SDK: fewer dependencies and a smaller attack surface.
+- **Rule-based converter first**: works offline and for free, and is deterministic for demos. AI providers are optional.
+- **Python/NumPy through Pyodide** first: no build step on the server. Rust/WASM is a stretch goal.
+- **Shared parser module**: one implementation of `parseTrace` guarantees the same behavior for Fortran output and Python output.
