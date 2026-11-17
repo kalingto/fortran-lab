@@ -45,6 +45,7 @@ export default function App() {
   const [result, setResult] = useState(null); // successful /api/run response
   const [error, setError] = useState(null); // ApiError
   const [spec, setSpec] = useState(null);
+  const [notice, setNotice] = useState(null); // e.g. "FORM changed, press RUN"
   const runStarted = useRef(0);
   const autoRun = useRef(false);
 
@@ -59,6 +60,7 @@ export default function App() {
     setResult(null); // R1.3: a new preset clears the old trace
     setError(null);
     setSpec(null);
+    setNotice(null);
   }, []);
 
   useEffect(() => {
@@ -78,6 +80,7 @@ export default function App() {
     if (running || !source.trim()) return;
     setRunning(true);
     setError(null);
+    setNotice(null);
     runStarted.current = performance.now();
     setElapsed(0);
     try {
@@ -107,6 +110,16 @@ export default function App() {
     return () => clearInterval(id);
   }, [running]);
 
+  // A compile error from the old FORM setting no longer applies once FORM changes.
+  const changeForm = (next) => {
+    if (next === form) return;
+    setForm(next);
+    if (error?.code === 'COMPILE_ERROR') {
+      setError(null);
+      setNotice(`FORM CHANGED TO ${FORM_NAME[next].toUpperCase()}. PRESS ▶ RUN TO COMPILE AGAIN.`);
+    }
+  };
+
   // Warn when the code's layout does not match the FORM setting (never rewrites the code).
   const formHint = useMemo(() => {
     const ev = formEvidence(source);
@@ -128,6 +141,7 @@ export default function App() {
   let statusClass = 'idle';
   let statusText = 'READY';
   if (running) { statusClass = 'busy'; statusText = `COMPILING & RUNNING… ${(elapsed / 1000).toFixed(1)} s`; }
+  else if (notice) { statusClass = 'busy'; statusText = notice; }
   else if (error) { statusClass = 'bad'; statusText = `${ERROR_TEXT[error.code] ?? error.code}: ${error.message}`; }
   else if (result) {
     statusClass = result.status === 'ok' ? 'good' : 'warn';
@@ -155,7 +169,7 @@ export default function App() {
         </label>
         <label>
           FORM
-          <select value={form} onChange={(e) => setForm(e.target.value)}>
+          <select value={form} onChange={(e) => changeForm(e.target.value)}>
             <option value="free">Free form (F90+)</option>
             <option value="fixed">Fixed form (F77)</option>
           </select>
@@ -174,7 +188,7 @@ export default function App() {
             This looks like <strong>{FORM_NAME[formHint.suggest]}</strong> code
             (line {formHint.first.line}: {formHint.first.reason}), but FORM is set to {FORM_NAME[form]}.
           </span>
-          <button type="button" onClick={() => setForm(formHint.suggest)}>SWITCH TO {formHint.suggest.toUpperCase()} FORM</button>
+          <button type="button" onClick={() => changeForm(formHint.suggest)}>SWITCH TO {formHint.suggest.toUpperCase()} FORM</button>
         </div>
       )}
 

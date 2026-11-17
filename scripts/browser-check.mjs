@@ -84,11 +84,21 @@ try {
   await waitFor("!!document.querySelector('.banner.warn')", 3000);
   const hint = await evaluate("document.querySelector('.banner.warn').textContent");
   check('wrong FORM shows a hint', /Fixed form \(F77\)/.test(hint), hint.replace(/\s+/g, ' ').slice(0, 110));
+  await clickRun();
+  await waitFor("document.querySelector('.status').textContent.startsWith('COMPILE ERROR')");
   console.log('      screenshot:', await shot('flab-form-hint'));
   await evaluate("document.querySelector('.banner.warn button').click(), true");
-  await sleep(200);
+  await sleep(300);
   check('hint button switches FORM back', await evaluate(`${formSelect}.value`) === 'fixed'
     && !(await evaluate("!!document.querySelector('.banner.warn')")));
+  const afterSwitch = await status();
+  check('switching FORM clears the stale compile error', !afterSwitch.startsWith('COMPILE ERROR')
+    && /PRESS ▶ RUN/.test(afterSwitch)
+    && (await evaluate("document.querySelectorAll('.messages li').length")) === 0
+    && (await evaluate("document.querySelectorAll('.monaco-editor .squiggly-error').length")) === 0, afterSwitch);
+  await clickRun();
+  await waitFor("document.querySelector('.status').textContent.startsWith('DONE')");
+  check('run after switching succeeds', /401 rows/.test(await status()), await status());
 
   await send('Page.navigate', { url: `${URL_BASE}?preset=oscillator` });
   // Wait until the preset source has loaded into the editor (READY appears before that).
