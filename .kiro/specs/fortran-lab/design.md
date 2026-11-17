@@ -129,6 +129,12 @@ Note: Docker is a strong but not perfect boundary. For a public deployment run t
 - Node 24 LTS (`.nvmrc` = 24, `engines.node >= 22`). Use current Vite, Vitest, Express and fast-check. ESM modules throughout.
 - The Docker image for the server uses `node:24`.
 
+## Kiro hooks
+Defined in the workspace agent `.kiro/agents/fortran-lab.json` (start with `kiro-cli chat --agent fortran-lab` or `/agent swap fortran-lab`). Scripts in `.kiro/hooks/` run through `node.sh`, which selects Node from `.nvmrc`. Rules live in `lib.mjs` and are unit- and property-tested (the gitignore matcher is checked against `git check-ignore`).
+- A `postToolUse` failure is shown to the user, saved in `.kiro/hooks/.state/state.json` (git-ignored), and passed to Kiro by the `userPromptSubmit` hook on the next prompt, because `postToolUse` output does not reach the model.
+- `preToolUse` exit code 2 blocks the tool call and returns the reason to Kiro, which must then ask the user.
+- The git pre-commit hook covers commits made outside Kiro.
+
 ## Key decisions
 - **Docker CLI via `spawn`** instead of a Docker SDK: fewer dependencies and a smaller attack surface.
 - **Rule-based converter first**: works offline and for free, and is deterministic for demos. AI providers are optional.

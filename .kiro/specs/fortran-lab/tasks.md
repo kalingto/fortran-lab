@@ -63,7 +63,13 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [ ] 10.3 Skippable "resurrection" animation. _R7.4_
 
 - [ ] 11. Kiro workflow evidence
-  - [ ] 11.1 Add hooks: run tests on save of `*.f90` and `server/src/**`; lint on commit.
+  - [x] 11.1 Add hooks (`.kiro/agents/fortran-lab.json`, scripts in `.kiro/hooks/`, tests in `test/hooks.test.js`):
+    - agentSpawn: project status, next open tasks, failing checks into Kiro's context
+    - preToolUse (write, shell): block ignoring `.kiro/`, credentials in files, force push, `reset --hard`, `clean -f`, `--no-verify`, `rm -rf` of `/`/`~`/project, `docker prune`, `git config --global`
+    - postToolUse (write): gfortran strict compile + converter check for Fortran files, related unit tests for JS, `.kiro/` tracked check for `.gitignore`, JSON syntax
+    - userPromptSubmit: feed still-failing checks back to Kiro
+    - stop: unit suite when code changed during the turn
+    - git pre-commit (`.githooks/`, `core.hooksPath`): secret scan, `.kiro/` tracked, changed presets compile, unit tests
   - [ ] 11.2 Optional MCP server (e.g. docs or GitHub) and note how it helped.
   - [ ] 11.3 Write `KIRO_USAGE.md` covering specs, steering, hooks, MCP, PBT, and vibe-coding comparison. _R9.4_
 

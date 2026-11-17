@@ -6,7 +6,7 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['shared/test/**/*.test.js', 'server/test/**/*.test.js', 'client/test/**/*.test.js'],
+          include: ['shared/test/**/*.test.js', 'server/test/**/*.test.js', 'client/test/**/*.test.js', 'test/**/*.test.js'],
           exclude: ['**/*.integration.test.js', '**/node_modules/**'],
         },
       },

@@ -6,7 +6,8 @@ coverage/
 !.env.example
 .DS_Store
 *.log
-# Do NOT ignore .kiro/ (required for Kiroween submission)
+# Do NOT ignore .kiro/ (required for Kiroween submission); only the hooks' local state
+.kiro/hooks/.state/
 
 # Generated plot previews (scripts/plot-preview.mjs)
 preview*.svg

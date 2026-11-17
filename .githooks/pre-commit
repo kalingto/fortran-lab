@@ -1,0 +1,4 @@
+#!/bin/sh
+# Enabled with: git config core.hooksPath .githooks
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+exec sh "$ROOT/.kiro/hooks/node.sh" pre-commit.mjs
