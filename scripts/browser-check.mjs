@@ -174,7 +174,7 @@ try {
   await send('Page.navigate', { url: `${URL_BASE}?preset=threebody` });
   await waitFor("!!window.__labEditor && window.__labEditor.getValue().includes('program threebody')");
   check('Resurrect button uses the inline SVG icon and a plain label', await evaluate("!!document.querySelector('button.resurrect svg.icon') && document.querySelector('button.resurrect').textContent.trim() === 'RESURRECT AS PYTHON'"));
-  await evaluate(`window.__sawCard = false; new MutationObserver(() => { const c = document.querySelector('.punch-card'); if (c && /program threebody/i.test(c.getAttribute('aria-label') ?? '')) { window.__sawCard ||= performance.now(); window.__cardStates = [...new Set([...(window.__cardStates ?? []), c.dataset.state])]; } if (!c && window.__sawCard && !window.__cardGone) window.__cardGone = performance.now(); }).observe(document.body, { childList: true, subtree: true }); true`);
+  await evaluate(`window.__sawCard = false; new MutationObserver(() => { const c = document.querySelector('.punch-card'); if (c && /program threebody/i.test(c.getAttribute('aria-label') ?? '')) { window.__sawCard ||= performance.now(); window.__cardStates = [...new Set([...(window.__cardStates ?? []), c.dataset.state])]; } if (!c && window.__sawCard && !window.__cardGone) window.__cardGone = performance.now(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] }); true`);
   await clickRun();
   await waitFor("document.querySelector('.status').textContent.startsWith('DONE')", 30000);
   await waitFor('!!window.__cardGone', 10000).catch(() => {});
