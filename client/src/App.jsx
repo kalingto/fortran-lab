@@ -15,6 +15,7 @@ import PunchCard from './components/PunchCard.jsx';
 import Printout from './components/Printout.jsx';
 import Resurrection from './components/Resurrection.jsx';
 import ResurrectIcon from './components/ResurrectIcon.jsx';
+import CardDeck from './components/CardDeck.jsx';
 
 const FORM_NAME = { free: 'Free form (F90+)', fixed: 'Fixed form (F77)' };
 
@@ -92,6 +93,15 @@ export default function App() {
   const justResurrected = useRef(false);
 
   const runStarted = useRef(0);
+  const editorRef = useRef(null);
+  const goToLine = useCallback((n) => {
+    setLeftTab('fortran');
+    const ed = editorRef.current;
+    if (!ed) return;
+    ed.revealLineInCenter(n);
+    ed.setPosition({ lineNumber: n, column: 1 });
+    ed.focus();
+  }, []);
   const autoRun = useRef(false);
   const runnerRef = useRef(null);
   const getRunner = () => {
@@ -399,7 +409,7 @@ export default function App() {
             </div>
           )}
           <div className={`editor-host ${leftTab === 'fortran' ? '' : 'hidden'}`}>
-            <FortranEditor value={source} form={form} onChange={setSource} onRun={run} messages={messages} />
+            <FortranEditor value={source} form={form} onChange={setSource} onRun={run} messages={messages} onEditorReady={(ed) => { editorRef.current = ed; }} />
           </div>
           {python && leftTab === 'python' && (
             <div className="python-view">
@@ -422,10 +432,11 @@ export default function App() {
         </section>
 
         <section className="pane plot-pane" aria-label="Plot">
-          {(result || pyResult) && (
+          {source && (
             <div className="tabs" role="tablist" aria-label="Plot view">
-              {viewButton('fortran', 'FORTRAN', Boolean(result))}
+              {viewButton('fortran', 'FORTRAN', true)}
               {viewButton('printout', 'PRINTOUT', Boolean(result))}
+              {viewButton('deck', 'CARD DECK', true)}
               {pyResult && viewButton('python', 'PYTHON', pyResult.status === 'ok' || pyResult.trace.rows.length > 0)}
               {pyResult && viewButton('compare', 'COMPARE', Boolean(comparison && comparison.verdict !== 'incomparable'))}
             </div>
@@ -442,7 +453,8 @@ export default function App() {
               />
             </div>
           )}
-          {view === 'printout' && result
+          {view === 'deck' && <CardDeck source={source} form={form} onSelect={goToLine} />}
+          {view === 'deck' ? null : view === 'printout' && result
             ? <Printout text={result.stdout} title={`LINE PRINTER · ${(preset?.title ?? 'PROGRAM').toUpperCase()}`} />
             : (
               <>

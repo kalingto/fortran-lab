@@ -9,9 +9,11 @@ const FEED_MS = 650; // card slides into the reader
  * The card is punched column by column; once punching is done and `reading` is false,
  * it feeds into the reader and then calls `onDone`. Without animation it calls `onDone`
  * as soon as `reading` is false.
- * @param {{ text: string, reading: boolean, animate?: boolean, caption?: string, onDone?: () => void }} props
+ * `fields` prints the field markings of IBM's FORTRAN statement card (columns 1-5, 6, 7-72, 73-80).
+ * @param {{ text: string, reading: boolean, animate?: boolean, caption?: string, onDone?: () => void,
+ *           fields?: boolean, className?: string }} props
  */
-export default function PunchCard({ text, reading, animate = true, caption, onDone = () => {} }) {
+export default function PunchCard({ text, reading, animate = true, caption, onDone = () => {}, fields = false, className = '' }) {
   const cols = encodeCard(text);
   const used = Math.max(1, cols.findLastIndex((c) => c.ch !== ' ') + 1);
   const [shown, setShown] = useState(animate ? 0 : 80);
@@ -44,7 +46,7 @@ export default function PunchCard({ text, reading, animate = true, caption, onDo
   const colW = 0.087; const left = 0.25; const rowH = 0.25; const top = 0.25;
   const state = feeding ? 'feeding' : punched ? 'waiting' : 'punching';
   return (
-    <figure className={`punch-card ${animate ? state : ''}`} aria-label={`Punched card: ${text.trim()}`} data-state={state}>
+    <figure className={`punch-card ${animate ? state : ''} ${className}`} aria-label={`Punched card: ${text.trim()}`} data-state={state}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img">
         <title>{`Punched card: ${text.trim()}`}</title>
         <path d={`M0.25 0 H${W} V${H} H0 V0.25 Z`} className="card-body" />
@@ -64,7 +66,15 @@ export default function PunchCard({ text, reading, animate = true, caption, onDo
             : <text key={`${i}-${r}`} x={left + i * colW + colW / 2} y={top + ri * rowH + 0.04} className="card-digit faint">{r}</text>;
         }))}
         {animate && !punched && <rect x={left + shown * colW} y={0.02} width={colW} height={H - 0.04} className="punch-head" />}
-        <text x={W - 0.15} y={H - 0.08} className="card-brand">FORTRAN STATEMENT</text>
+        {fields ? (
+          <g className="card-fields">
+            {[5, 6, 72].map((col) => <line key={col} x1={left + col * colW} y1={0.2} x2={left + col * colW} y2={H - 0.12} />)}
+            <text x={left + 2.5 * colW} y={H - 0.04}>STMT NO.</text>
+            <text x={left + 5.5 * colW} y={H - 0.04}>C</text>
+            <text x={left + 39 * colW} y={H - 0.04}>FORTRAN STATEMENT</text>
+            <text x={left + 76 * colW} y={H - 0.04}>IDENTIFICATION</text>
+          </g>
+        ) : <text x={W - 0.15} y={H - 0.08} className="card-brand">FORTRAN STATEMENT</text>}
       </svg>
       {caption && <figcaption>{caption}</figcaption>}
     </figure>

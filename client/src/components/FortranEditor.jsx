@@ -8,7 +8,7 @@ import { languageFor } from '../fortranLanguage.js';
  * @param {{ value: string, form: 'free'|'fixed', onChange: (v: string) => void, onRun: () => void,
  *           messages: {line:number|null, column:number|null, severity:string, text:string}[] }} props
  */
-export default function FortranEditor({ value, form, onChange, onRun, messages }) {
+export default function FortranEditor({ value, form, onChange, onRun, messages, onEditorReady }) {
   const editorRef = useRef(null);
   const onRunRef = useRef(onRun);
   onRunRef.current = onRun;
@@ -34,6 +34,7 @@ export default function FortranEditor({ value, form, onChange, onRun, messages }
       onChange={(v) => onChange(v ?? '')}
       onMount={(editor) => {
         editorRef.current = editor;
+        onEditorReady?.(editor);
         if (import.meta.env.DEV) window.__labEditor = editor; // used by scripts/browser-check.mjs
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => onRunRef.current());
       }}

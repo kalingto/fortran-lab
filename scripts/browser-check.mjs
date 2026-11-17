@@ -169,7 +169,34 @@ try {
   await sleep(200);
   check('editing the Fortran marks the Python as stale', await evaluate("document.querySelector('.python-view')?.textContent.includes('has changed since this conversion') ?? false"));
 
-  // 6. Theme (task 10)
+  // 6. Card deck: the program as punched cards
+  await send('Page.navigate', { url: `${URL_BASE}?preset=oscillator77` });
+  await waitFor("!!window.__labEditor && window.__labEditor.getValue().includes('PROGRAM OSC77')");
+  await evaluate("[...document.querySelectorAll('.plot-pane .tab')].find(b => b.textContent === 'CARD DECK').click(), true");
+  await waitFor("document.querySelectorAll('.deck-card .punch-card').length > 3", 5000);
+  const deck = await evaluate(`({
+    cards: document.querySelectorAll('.deck-card').length,
+    lines: window.__labEditor.getModel().getLineCount() - (window.__labEditor.getValue().endsWith('\\n') ? 1 : 0),
+    comments: document.querySelectorAll('.deck-card.kind-comment').length,
+    continuation: document.querySelectorAll('.deck-card.kind-continuation').length,
+    labels: [...document.querySelectorAll('.card-tag .kind')].map(k => k.textContent).filter(t => t.startsWith('LABEL')),
+    header: document.querySelector('.deck-header').textContent,
+    drawn: document.querySelectorAll('.deck-card .punch-card').length,
+  })`);
+  check('one card per source line', deck.cards === deck.lines, `${deck.cards} cards for ${deck.lines} lines; ${deck.header}`);
+  check('comment, continuation and labelled cards are marked', deck.comments > 10 && deck.continuation === 1 && deck.labels.join(',') === 'LABEL 10,LABEL 100', `${deck.comments} comment, ${deck.continuation} continuation, ${deck.labels.join(', ')}`);
+  check('only nearby cards are drawn (lazy)', deck.drawn < deck.cards || deck.cards < 25, `${deck.drawn} of ${deck.cards} drawn`);
+  console.log('      screenshot:', await shot('flab-deck'));
+  await evaluate("document.querySelector('.deck-card[data-n=\"31\"] button').scrollIntoView(), document.querySelector('.deck-card[data-n=\"31\"] button').click(), true");
+  await sleep(200);
+  check('clicking a card jumps the editor to that line', await evaluate('window.__labEditor.getPosition().lineNumber') === 31);
+  await send('Page.navigate', { url: `${URL_BASE}?preset=threebody` });
+  await waitFor("!!window.__labEditor && window.__labEditor.getValue().includes('program threebody')");
+  await evaluate("[...document.querySelectorAll('.plot-pane .tab')].find(b => b.textContent === 'CARD DECK').click(), true");
+  await sleep(300);
+  check('free-form code explains that cards were made for fixed form', /made for fixed-form FORTRAN/.test(await evaluate("document.querySelector('.deck-note')?.textContent ?? ''")));
+
+  // 7. Theme (task 10)
   await evaluate("localStorage.removeItem('fortran-lab.settings.v1'), true");
   await send('Page.navigate', { url: `${URL_BASE}?preset=threebody` });
   await waitFor("!!window.__labEditor && window.__labEditor.getValue().includes('program threebody')");

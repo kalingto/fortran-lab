@@ -212,3 +212,25 @@ button.resurrect:disabled { background: var(--line); color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .lab:not(.motion-full) *, .lab:not(.motion-full) *::before, .lab:not(.motion-full) *::after { animation: none !important; transition: none !important; }
 }
+
+/* Card deck view: the program as a tray of punched cards */
+.card-deck { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.deck-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; letter-spacing: 0.1em; color: var(--accent); }
+.deck-header .bad { color: var(--bad); }
+.deck-note { margin: 0; font-size: 12px; color: var(--amber); }
+.deck-tray { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 4px 8px 12px; display: flex; flex-direction: column; gap: 10px; }
+.deck-card > button { display: block; width: 100%; padding: 0; border: none; background: none; text-align: left; cursor: pointer; }
+.deck-card > button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.deck-card .punch-card { width: 100%; }
+.deck-card .punch-card svg { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)); }
+.card-placeholder { width: 100%; aspect-ratio: 7.375 / 3.25; background: #ebe2c6; opacity: 0.15; }
+.card-tag { display: flex; gap: 10px; align-items: baseline; font-size: 11px; letter-spacing: 0.08em; padding: 3px 2px 0; color: var(--dim); }
+.card-tag .kind-comment { color: #8fc3ff; }
+.card-tag .kind-continuation, .card-tag .kind-statement { color: var(--amber); }
+.card-tag .bad { color: var(--bad); }
+/* Comment cards were often a different colour so they stood out in the deck */
+.deck-card.kind-comment .card-body { fill: #d6e4f0; }
+.deck-card.kind-continuation .card-body { fill: #f1d9cf; }
+.deck-card.overlong .card-body { stroke: var(--bad); stroke-width: 0.03; }
+.punch-card .card-fields line { stroke: #b07a5a; stroke-width: 0.008; stroke-dasharray: 0.03 0.02; }
+.punch-card .card-fields text { font: 0.06px "IBM Plex Mono", monospace; fill: #8a6f5a; text-anchor: middle; }

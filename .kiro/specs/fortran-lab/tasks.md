@@ -68,6 +68,7 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 10.4 Punched-card reader while Fortran runs: real IBM 029 codes for the first statement, punched column by column, then fed into the reader (about 1.5 s; click to skip).
   - [x] 10.5 Tektronix 4014 storage-tube plot style: monochrome, 4014 line patterns instead of colours, PLOT-10 tick marks, page-erase flash.
   - [x] 10.6 Settings (Motion: system/full/reduced, CRT on/off, plot style) saved in localStorage; contrast test reads styles.css and checks WCAG AA for every text colour pair; control borders raised to 4.9:1.
+  - [x] 10.8 CARD DECK view: the program as 80-column IBM 029 cards, one per line, with FORTRAN statement-card field markings, sequence numbers in columns 73-80, colour-coded comment and continuation cards, labels, over-long lines flagged, lazy drawing, click a card to jump to its line. _R7.1_
   - [x] 10.7 Resurrect button: inline SVG icon (tombstone with a rising arrow) and the label "RESURRECT AS PYTHON", replacing the coffin character that rendered as an urn in some fonts.
 
 - [ ] 11. Kiro workflow evidence

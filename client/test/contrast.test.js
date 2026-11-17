@@ -38,7 +38,8 @@ describe('theme contrast (WCAG AA)', () => {
     ['#7fca93', '#050b07', 'plot tick labels (phosphor)'], ['#a6efbd', '#06120c', 'plot tick labels (Tektronix)'],
     ['#2b3140', '#ebe2c6', 'text printed on the punched card'],
     ['#1d2a1f', '#f3f6ec', 'printout ink on paper'], ['#1d2a1f', '#cfe5cf', 'printout ink on a green bar'], ['#3b4f3d', '#f3f6ec', 'printout header'],
-    ['#c8d6cc', '#34433a', 'tombstone lettering'], ['dim', '#08130c', 'resurrection verdict'],
+    ['#c8d6cc', '#34433a', 'tombstone lettering'],
+    ['#8fc3ff', 'panel', 'COMMENT tag in the card deck'], ['#2b3140', '#d6e4f0', 'print on a comment card'], ['#2b3140', '#f1d9cf', 'print on a continuation card'], ['dim', '#08130c', 'resurrection verdict'],
   ];
   it.each(TEXT)('%s on %s (%s) is at least 4.5:1', (fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
