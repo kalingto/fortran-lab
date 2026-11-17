@@ -71,7 +71,7 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 10.8 CARD DECK view: the program as 80-column IBM 029 cards, one per line, with FORTRAN statement-card field markings, sequence numbers in columns 73-80, colour-coded comment and continuation cards, labels, over-long lines flagged, lazy drawing, click a card to jump to its line. _R7.1_
   - [x] 10.7 Resurrect button: inline SVG icon (tombstone with a rising arrow) and the label "RESURRECT AS PYTHON", replacing the coffin character that rendered as an urn in some fonts.
 
-- [ ] 11. Kiro workflow evidence
+- [x] 11. Kiro workflow evidence
   - [x] 11.1 Add hooks (`.kiro/agents/fortran-lab.json`, scripts in `.kiro/hooks/`, tests in `test/hooks.test.js`):
     - agentSpawn: project status, next open tasks, failing checks into Kiro's context
     - preToolUse (write, shell): block ignoring `.kiro/`, credentials in files, force push, `reset --hard`, `clean -f`, `--no-verify`, `rm -rf` of `/`/`~`/project, `docker prune`, `git config --global`
