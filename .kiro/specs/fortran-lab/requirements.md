@@ -82,6 +82,8 @@ Users edit classic Fortran physics programs in the browser. A Node.js server com
 2. THE Lab SHALL provide a reduced-motion setting that disables flicker and scanline animation, and SHALL honor `prefers-reduced-motion`.
 3. THE Lab SHALL keep text contrast at WCAG AA or better.
 4. WHEN a conversion finishes, THE Lab SHALL show a short "resurrection" animation that can be skipped.
+5. THE Lab SHALL offer a Tektronix 4014 storage-tube plot style that distinguishes series by line pattern rather than colour.
+6. WHILE Fortran is compiling, THE Lab SHALL show the program's first statement on an IBM 80-column card punched in IBM 029 code, which the user can skip.
 
 ### R8. Error handling and status
 1. THE Lab SHALL show run status (compiling, running, done, failed, timed out) and elapsed time.

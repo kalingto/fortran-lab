@@ -61,10 +61,14 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 9.4 Browser runtime guard: converted code may import only numpy/math/sys/time, gets a reduced `sys`, and has no open/eval/exec/compile. Checker also refuses `sys.modules`-style escapes.
   - [x] 9.5 Browser check: all four presets' Python is byte-identical in Pyodide; first Resurrect about 6 s (Python + NumPy download), later ones under 1 s.
 
-- [ ] 10. Theme and polish (Costume Contest touches)
-  - [ ] 10.1 Phosphor green CRT style, scanlines, line-printer panel, punch-card loader. _R7.1_
-  - [ ] 10.2 Reduced-motion setting and contrast check. _R7.2, R7.3_
-  - [ ] 10.3 Skippable "resurrection" animation. _R7.4_
+- [x] 10. Theme and polish (Costume Contest touches)
+  - [x] 10.1 Phosphor green CRT style, scanlines, line-printer panel, punch-card loader. _R7.1_
+  - [x] 10.2 Reduced-motion setting and contrast check. _R7.2, R7.3_
+  - [x] 10.3 Skippable "resurrection" animation. _R7.4_ (tombstone cracks, ghost rises, "IT'S ALIVE!"; SKIP, click or Esc; never with reduced motion)
+  - [x] 10.4 Punched-card reader while Fortran runs: real IBM 029 codes for the first statement, punched column by column, then fed into the reader (about 1.5 s; click to skip).
+  - [x] 10.5 Tektronix 4014 storage-tube plot style: monochrome, 4014 line patterns instead of colours, PLOT-10 tick marks, page-erase flash.
+  - [x] 10.6 Settings (Motion: system/full/reduced, CRT on/off, plot style) saved in localStorage; contrast test reads styles.css and checks WCAG AA for every text colour pair; control borders raised to 4.9:1.
+  - [x] 10.7 Resurrect button: inline SVG icon (tombstone with a rising arrow) and the label "RESURRECT AS PYTHON", replacing the coffin character that rendered as an urn in some fonts.
 
 - [ ] 11. Kiro workflow evidence
   - [x] 11.1 Add hooks (`.kiro/agents/fortran-lab.json`, scripts in `.kiro/hooks/`, tests in `test/hooks.test.js`):

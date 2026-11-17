@@ -168,6 +168,51 @@ try {
   await setSource(`${await evaluate('window.__labEditor.getValue()')}C     EDITED\n`);
   await sleep(200);
   check('editing the Fortran marks the Python as stale', await evaluate("document.querySelector('.python-view')?.textContent.includes('has changed since this conversion') ?? false"));
+
+  // 6. Theme (task 10)
+  await evaluate("localStorage.removeItem('fortran-lab.settings.v1'), true");
+  await send('Page.navigate', { url: `${URL_BASE}?preset=threebody` });
+  await waitFor("!!window.__labEditor && window.__labEditor.getValue().includes('program threebody')");
+  check('Resurrect button uses the inline SVG icon and a plain label', await evaluate("!!document.querySelector('button.resurrect svg.icon') && document.querySelector('button.resurrect').textContent.trim() === 'RESURRECT AS PYTHON'"));
+  await evaluate(`window.__sawCard = false; new MutationObserver(() => { const c = document.querySelector('.punch-card'); if (c && /program threebody/i.test(c.getAttribute('aria-label') ?? '')) { window.__sawCard ||= performance.now(); window.__cardStates = [...new Set([...(window.__cardStates ?? []), c.dataset.state])]; } if (!c && window.__sawCard && !window.__cardGone) window.__cardGone = performance.now(); }).observe(document.body, { childList: true, subtree: true }); true`);
+  await clickRun();
+  await waitFor("document.querySelector('.status').textContent.startsWith('DONE')", 30000);
+  await waitFor('!!window.__cardGone', 10000).catch(() => {});
+  const card = await evaluate("({ shown: Boolean(window.__sawCard), ms: Math.round((window.__cardGone ?? performance.now()) - window.__sawCard), states: (window.__cardStates ?? []).join(' > ') })");
+  check('punch card with the first statement is shown while Fortran runs', card.shown, card.states);
+  check('the card stays long enough to see it punched and fed (>= 1 s)', card.ms >= 1000 && card.states.includes('feeding'), `${card.ms} ms`);
+  await evaluate("[...document.querySelectorAll('.plot-pane .tab')].find(b => b.textContent === 'PRINTOUT').click(), true");
+  await sleep(200);
+  const paper = await evaluate("document.querySelector('.printout-paper .paper-header')?.textContent ?? ''");
+  check('PRINTOUT shows the raw output on green-bar paper', /636 LINES|635 LINES/.test(paper) && await evaluate("document.querySelectorAll('.paper-body span.bar').length > 100"), paper);
+  console.log('      screenshot:', await shot('flab-printout'));
+  check('CRT effects and flicker are on by default', await evaluate("document.querySelector('.lab').classList.contains('crt') && getComputedStyle(document.querySelector('.lab-header h1')).animationName === 'phosphor-flicker'"));
+
+  await evaluate("document.querySelector('button.resurrect').click(), true");
+  await waitFor("!!document.querySelector('.resurrection')", 30000);
+  check('resurrection sequence appears after a successful resurrect', /IT'S ALIVE!/.test(await evaluate("document.querySelector('.resurrection').textContent")));
+  await sleep(1500);
+  console.log('      screenshot:', await shot('flab-alive'));
+  await evaluate("document.querySelector('.rz-skip').click(), true");
+  await sleep(100);
+  check('SKIP closes the sequence', !(await evaluate("!!document.querySelector('.resurrection')")));
+
+  await setSelectValue("[...document.querySelectorAll('.settings select')][1]", 'tek4014');
+  await evaluate("[...document.querySelectorAll('.plot-pane .tab')].find(b => b.textContent === 'FORTRAN').click(), true");
+  await sleep(600);
+  check('Tektronix 4014 style draws the plot', await evaluate("!!document.querySelector('.plot-canvas.tek canvas')"));
+  console.log('      screenshot:', await shot('flab-tek'));
+
+  await setSelectValue("[...document.querySelectorAll('.settings select')][0]", 'reduced');
+  await sleep(100);
+  check('reduced motion turns animations off', await evaluate("document.querySelector('.lab').classList.contains('motion-reduced') && getComputedStyle(document.querySelector('.lab-header h1')).animationName === 'none'"));
+  await setSource(`${await evaluate('window.__labEditor.getValue()')}\n`);
+  await evaluate("document.querySelector('button.resurrect').click(), true");
+  await waitFor("/^RESURRECTED/.test(document.querySelector('.status').textContent)", 60000);
+  await sleep(300);
+  check('reduced motion: no resurrection sequence', !(await evaluate("!!document.querySelector('.resurrection')")));
+  check('settings are remembered', /"motion":"reduced"/.test(await evaluate("localStorage.getItem('fortran-lab.settings.v1')")));
+  await evaluate("localStorage.removeItem('fortran-lab.settings.v1'), true");
 } catch (e) {
   check('browser check ran', false, e.message);
   try { console.log('      status:', await status()); console.log('      editor first line:', await evaluate("document.querySelector('.view-line')?.textContent")); console.log('      screenshot:', await shot('flab-debug')); } catch {}

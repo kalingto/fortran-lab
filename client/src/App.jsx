@@ -9,6 +9,12 @@ import { choosePlotSpec, buildSeries } from './plot/series.js';
 import { formEvidence } from './sourceForm.js';
 import { createPythonRunner } from './python/pythonRunner.js';
 import { compareTraces, describeComparison } from './compare.js';
+import { useSettings } from './theme/settings.js';
+import { firstCard } from './theme/hollerith.js';
+import PunchCard from './components/PunchCard.jsx';
+import Printout from './components/Printout.jsx';
+import Resurrection from './components/Resurrection.jsx';
+import ResurrectIcon from './components/ResurrectIcon.jsx';
 
 const FORM_NAME = { free: 'Free form (F90+)', fixed: 'Fixed form (F77)' };
 
@@ -55,6 +61,7 @@ function download(name, text) {
 }
 
 export default function App() {
+  const settings = useSettings();
   const [presets, setPresets] = useState([]);
   const [presetId, setPresetId] = useState('');
   const [source, setSource] = useState('');
@@ -80,6 +87,9 @@ export default function App() {
   const [convertError, setConvertError] = useState(null);
   const [leftTab, setLeftTab] = useState('fortran');
   const [view, setView] = useState('fortran');
+  const [celebrate, setCelebrate] = useState(null); // comparison to show in the resurrection sequence
+  const [cardText, setCardText] = useState(null); // punched card shown while the deck is read
+  const justResurrected = useRef(false);
 
   const runStarted = useRef(0);
   const autoRun = useRef(false);
@@ -198,6 +208,7 @@ export default function App() {
     await fortranDone;
     setPhase(null);
     setView('compare');
+    justResurrected.current = true;
   }, [busy, source, form, result, resultKey, runFortran]);
 
   // ?preset=threebody&run=1 or &resurrect=1 runs once after loading (demos, screenshots, browser checks)
@@ -240,6 +251,13 @@ export default function App() {
     return compareTraces(result.trace, pyResult.trace, { fortranText: result.stdout, pythonText: pyResult.stdout });
   }, [result, pyResult, resultKey]);
 
+  // R7.4: a short, skippable sequence after a successful resurrection (never with reduced motion)
+  useEffect(() => {
+    if (!justResurrected.current || !comparison) return;
+    justResurrected.current = false;
+    if (!settings.reducedMotion && (comparison.verdict === 'identical' || comparison.verdict === 'match')) setCelebrate(comparison);
+  }, [comparison, settings.reducedMotion]);
+
   const pySpec = useMemo(() => {
     if (!pyResult) return null;
     return spec && choosePlotSpec(pyResult.trace.columns, spec) === spec ? spec : choosePlotSpec(pyResult.trace.columns, preset?.plot);
@@ -248,7 +266,7 @@ export default function App() {
   const series = useMemo(() => {
     const color = (list) => list.map((s, i) => ({ ...s, color: PLOT_COLORS[i % PLOT_COLORS.length] }));
     if (view === 'python') return pyResult && pySpec ? color(buildSeries(pyResult.trace, pySpec)) : [];
-    const f = result && spec ? color(buildSeries(result.trace, spec)) : [];
+    const f = result && spec ? color(buildSeries(result.trace, spec)) : []; // also used for 'fortran' and 'printout'
     if (view === 'compare' && pyResult && spec && comparison && comparison.verdict !== 'incomparable') {
       const p = color(buildSeries(pyResult.trace, spec)).map((s) => ({ ...s, label: `${s.label} (Python)`, dashed: true }));
       return [...f.map((s) => ({ ...s, label: `${s.label} (Fortran)` })), ...p];
@@ -294,8 +312,20 @@ export default function App() {
     <button type="button" className={`tab ${view === v ? 'active' : ''}`} onClick={() => setView(v)} disabled={!enabled} aria-pressed={view === v}>{label}</button>
   );
 
+  // The card appears when work starts and stays until it has been punched and fed into the reader.
+  const reading = running || phase === 'converting';
+  useEffect(() => { if (reading) setCardText((t) => t ?? firstCard(source, form)); }, [reading, source, form]);
+  const hideCard = useCallback(() => setCardText(null), []);
   return (
-    <div className="lab">
+    <div className={`lab${settings.crt ? ' crt' : ''}${settings.reducedMotion ? ' motion-reduced' : ' motion-full'}`}>
+      {celebrate && (
+        <Resurrection
+          from={form === 'fixed' ? 'FORTRAN 77' : 'FORTRAN 90'}
+          to={pyInfo?.info?.split(',')[0]?.toUpperCase() ?? 'PYTHON'}
+          verdict={describeComparison(celebrate)}
+          onDone={() => setCelebrate(null)}
+        />
+      )}
       <header className="lab-header">
         <h1>VINTAGE SUPERCOMPUTER LAB</h1>
         <p className="subtitle">FORTRAN · GFORTRAN SANDBOX · LIVE PLOT · RESURRECTED IN PYTHON</p>
@@ -322,12 +352,32 @@ export default function App() {
         <button type="button" className="run" onClick={run} disabled={busy || !source.trim()} title="Ctrl/Cmd + Enter">
           {running && !phase ? 'RUNNING…' : '▶ RUN'}
         </button>
-        <button type="button" className="resurrect" onClick={resurrect} disabled={busy || !source.trim()} title="Convert to Python/NumPy and run it in your browser">
-          {phase ? 'RESURRECTING…' : '⚰ RESURRECT → PYTHON'}
+        <button type="button" className="resurrect" onClick={resurrect} disabled={busy || !source.trim()} title="Convert the Fortran to Python/NumPy, run it in your browser, and compare the results">
+          <ResurrectIcon /> {phase ? 'RESURRECTING…' : 'RESURRECT AS PYTHON'}
         </button>
         {source !== loadedSource && (
           <button type="button" onClick={() => { setSource(loadedSource); }} title="Undo all edits" disabled={busy}>REVERT</button>
         )}
+        <span className="settings" aria-label="Display settings">
+          <label title="Animations, flicker and the resurrection sequence">
+            MOTION
+            <select value={settings.motion} onChange={(e) => settings.update({ motion: e.target.value })}>
+              <option value="system">System ({settings.systemReduced ? 'reduced' : 'full'})</option>
+              <option value="full">Full</option>
+              <option value="reduced">Reduced</option>
+            </select>
+          </label>
+          <label title="Scanlines and screen vignette">
+            <input type="checkbox" checked={settings.crt} onChange={(e) => settings.update({ crt: e.target.checked })} /> CRT
+          </label>
+          <label>
+            SCOPE
+            <select value={settings.plotStyle} onChange={(e) => settings.update({ plotStyle: e.target.value })}>
+              <option value="phosphor">Phosphor colour</option>
+              <option value="tek4014">Tektronix 4014</option>
+            </select>
+          </label>
+        </span>
       </div>
       {preset && <p className="description">{preset.description}</p>}
       {formHint && (
@@ -372,23 +422,42 @@ export default function App() {
         </section>
 
         <section className="pane plot-pane" aria-label="Plot">
-          {pyResult && (
+          {(result || pyResult) && (
             <div className="tabs" role="tablist" aria-label="Plot view">
               {viewButton('fortran', 'FORTRAN', Boolean(result))}
-              {viewButton('python', 'PYTHON', pyResult.status === 'ok' || pyResult.trace.rows.length > 0)}
-              {viewButton('compare', 'COMPARE', Boolean(comparison && comparison.verdict !== 'incomparable'))}
+              {viewButton('printout', 'PRINTOUT', Boolean(result))}
+              {pyResult && viewButton('python', 'PYTHON', pyResult.status === 'ok' || pyResult.trace.rows.length > 0)}
+              {pyResult && viewButton('compare', 'COMPARE', Boolean(comparison && comparison.verdict !== 'incomparable'))}
             </div>
           )}
-          {plotSpec && (view === 'python' ? pyResult : result) && (
-            <AxisPicker columns={(view === 'python' ? pyResult : result).trace.columns} spec={plotSpec} onChange={setSpec} />
+          {cardText !== null && (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+            <div className="punch-overlay" aria-live="polite" onClick={hideCard} title="Click to skip">
+              <PunchCard
+                text={cardText}
+                reading={reading}
+                animate={!settings.reducedMotion}
+                onDone={hideCard}
+                caption={`${phase ? 'READING CARD DECK · CONVERTING TO PYTHON' : 'READING CARD DECK · GFORTRAN -O2'}${settings.reducedMotion ? '' : ' · click to skip'}`}
+              />
+            </div>
           )}
-          {plotSpec && (view === 'python' ? pyResult : result)
-            ? <Plot2D series={series} mode={plotSpec.mode} xLabel={labels.x} yLabel={labels.y} />
+          {view === 'printout' && result
+            ? <Printout text={result.stdout} title={`LINE PRINTER · ${(preset?.title ?? 'PROGRAM').toUpperCase()}`} />
             : (
-              <div className="plot-placeholder">
-                {result && !spec ? <p>Output has fewer than 2 columns, so there is nothing to plot.</p>
-                  : <p>Press <strong>▶ RUN</strong> to run the Fortran, or <strong>⚰ RESURRECT</strong> to bring it back as Python.</p>}
-              </div>
+              <>
+                {plotSpec && (view === 'python' ? pyResult : result) && (
+                  <AxisPicker columns={(view === 'python' ? pyResult : result).trace.columns} spec={plotSpec} onChange={setSpec} />
+                )}
+                {plotSpec && (view === 'python' ? pyResult : result)
+                  ? <Plot2D series={series} mode={plotSpec.mode} xLabel={labels.x} yLabel={labels.y} animate={!settings.reducedMotion} plotStyle={settings.plotStyle} />
+                  : (
+                    <div className="plot-placeholder">
+                      {result && !spec ? <p>Output has fewer than 2 columns, so there is nothing to plot.</p>
+                        : <p>Press <strong>▶ RUN</strong> to run the Fortran, or <strong><ResurrectIcon size={13} /> RESURRECT AS PYTHON</strong> to bring it back as Python and compare.</p>}
+                    </div>
+                  )}
+              </>
             )}
         </section>
       </main>
