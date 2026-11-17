@@ -70,6 +70,26 @@ const check = (name, ok, detail) => { results.push({ name, ok, detail }); consol
 
 try {
   await send('Page.enable');
+
+  // 0. Default page: FORTRAN 77 preset in fixed form; wrong FORM shows a hint
+  await send('Page.navigate', { url: URL_BASE });
+  await waitFor("!!window.__labEditor && window.__labEditor.getValue().includes('PROGRAM OSC77')");
+  const formSelect = "[...document.querySelectorAll('.toolbar select')][1]";
+  check('default preset is FORTRAN 77 with FORM = fixed', await evaluate(`${formSelect}.value`) === 'fixed');
+  check('no form hint when FORM matches', !(await evaluate("!!document.querySelector('.banner.warn')")));
+  await clickRun();
+  await waitFor("document.querySelector('.status').textContent.startsWith('DONE')");
+  check('F77 preset runs', /401 rows/.test(await status()), await status());
+  await evaluate(`(() => { const s = ${formSelect}; s.value = 'free'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await waitFor("!!document.querySelector('.banner.warn')", 3000);
+  const hint = await evaluate("document.querySelector('.banner.warn').textContent");
+  check('wrong FORM shows a hint', /Fixed form \(F77\)/.test(hint), hint.replace(/\s+/g, ' ').slice(0, 110));
+  console.log('      screenshot:', await shot('flab-form-hint'));
+  await evaluate("document.querySelector('.banner.warn button').click(), true");
+  await sleep(200);
+  check('hint button switches FORM back', await evaluate(`${formSelect}.value`) === 'fixed'
+    && !(await evaluate("!!document.querySelector('.banner.warn')")));
+
   await send('Page.navigate', { url: `${URL_BASE}?preset=oscillator` });
   // Wait until the preset source has loaded into the editor (READY appears before that).
   await waitFor("!!window.__labEditor && window.__labEditor.getValue().includes('program oscillator')");

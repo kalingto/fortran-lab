@@ -22,6 +22,7 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
 - [x] 4. Presets
   - [x] 4.1 Write `oscillator.f90`, `projectile.f90`, `threebody.f90` with `# t x v`-style headers. _R6_
   - [x] 4.2 Verify each compiles and produces sane output (energy check for the three-body case).
+  - [x] 4.3 Add a genuine FORTRAN 77 fixed-form oscillator (`oscillator77.f`) as the default preset; output identical to the F90 version. _R1.4, R6_
 
 - [x] 5. API server
   - [x] 5.1 Express app with `/api/health`, `/api/presets`, `/api/run`. _R2, R8.3_
@@ -35,6 +36,7 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 6.4 Min/max decimation for large traces; measure 100k rows. _R4.5_ (`npm run check:browser`: worst frame 33 ms, draw 2.5-3 ms)
   - [ ] 6.5 `Plot3D` with Three.js and orbit controls. _R4.1_ (deferred: no preset outputs x, y, z yet; pair with S2 Lorenz attractor)
   - [x] 6.6 Empty-state handling. _R4.6_
+  - [x] 6.7 Warn when the source layout does not match the FORM setting, with a one-click switch (never rewrites code). _R1.4_
 
 - [ ] 7. Converter: rules provider
   - [ ] 7.1 Tokenizer and parser for the supported subset (fixed and free form). _R5.3_

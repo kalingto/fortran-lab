@@ -39,12 +39,13 @@ describe('GET /api/health', () => {
 });
 
 describe('presets', () => {
-  it('lists the three presets without source', async () => {
+  it('lists the presets without source, FORTRAN 77 first', async () => {
     const res = await request(make().app).get('/api/presets').expect(200);
-    expect(res.body.map((p) => p.id)).toEqual(['oscillator', 'projectile', 'threebody']);
+    expect(res.body.map((p) => p.id)).toEqual(['oscillator77', 'oscillator', 'projectile', 'threebody']);
     for (const p of res.body) {
-      expect(p).toEqual({ id: p.id, title: expect.any(String), description: expect.any(String), form: 'free', plot: expect.any(Object) });
+      expect(p).toEqual({ id: p.id, title: expect.any(String), description: expect.any(String), form: expect.stringMatching(/^(free|fixed)$/), plot: expect.any(Object) });
     }
+    expect(res.body[0].form).toBe('fixed'); // the FORTRAN 77 preset is the default
   });
 
   it('returns one preset with its Fortran source', async () => {

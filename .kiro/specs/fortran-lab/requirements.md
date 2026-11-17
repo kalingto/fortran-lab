@@ -24,6 +24,7 @@ Users edit classic Fortran physics programs in the browser. A Node.js server com
 2. THE Lab SHALL offer the three Presets and load the chosen Preset into the editor.
 3. WHEN the user loads a Preset, THE Lab SHALL replace the editor content and clear any previous Trace.
 4. THE Lab SHALL accept both fixed-form (F77) and free-form (F90) source.
+5. WHEN the source layout clearly belongs to the other form than the one selected, THE Lab SHALL show a warning naming the line and reason, and offer to switch the form. THE Lab SHALL NOT change the source.
 
 ### R2. Sandboxed execution
 **User story:** As a user, I want to run my Fortran safely so I get results without risk to the server.

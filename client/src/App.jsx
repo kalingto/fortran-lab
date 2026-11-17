@@ -4,6 +4,9 @@ import Plot2D from './components/Plot2D.jsx';
 import AxisPicker from './components/AxisPicker.jsx';
 import { api, ApiError } from './api.js';
 import { choosePlotSpec, buildSeries } from './plot/series.js';
+import { formEvidence } from './sourceForm.js';
+
+const FORM_NAME = { free: 'Free form (F90+)', fixed: 'Fixed form (F77)' };
 
 const STATUS_TEXT = {
   ok: 'DONE',
@@ -104,6 +107,15 @@ export default function App() {
     return () => clearInterval(id);
   }, [running]);
 
+  // Warn when the code's layout does not match the FORM setting (never rewrites the code).
+  const formHint = useMemo(() => {
+    const ev = formEvidence(source);
+    const other = form === 'free' ? 'fixed' : 'free';
+    // Only warn on clear evidence for the other form and none for the selected one.
+    if (ev[other].length && !ev[form].length) return { suggest: other, first: ev[other][0] };
+    return null;
+  }, [source, form]);
+
   const series = useMemo(() => (result && spec ? buildSeries(result.trace, spec) : []), [result, spec]);
   const labels = axisLabels(spec);
   const messages = error?.code === 'COMPILE_ERROR' ? error.body.messages : result?.compilerMessages;
@@ -156,6 +168,15 @@ export default function App() {
         )}
       </div>
       {preset && <p className="description">{preset.description}</p>}
+      {formHint && (
+        <div className="banner warn" role="status">
+          <span>
+            This looks like <strong>{FORM_NAME[formHint.suggest]}</strong> code
+            (line {formHint.first.line}: {formHint.first.reason}), but FORM is set to {FORM_NAME[form]}.
+          </span>
+          <button type="button" onClick={() => setForm(formHint.suggest)}>SWITCH TO {formHint.suggest.toUpperCase()} FORM</button>
+        </div>
+      )}
 
       <main className="panes">
         <section className="pane editor-pane" aria-label="Fortran source">

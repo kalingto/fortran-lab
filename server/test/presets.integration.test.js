@@ -9,7 +9,8 @@ const ready = (() => {
   try { execFileSync('docker', ['image', 'inspect', 'fortran-lab-sandbox:latest'], { stdio: 'ignore' }); return true; } catch { return false; }
 })();
 
-const preset = (name) => readFileSync(new URL(`../../presets/${name}.f90`, import.meta.url), 'utf8');
+const preset = (name, ext = 'f90') => readFileSync(new URL(`../../presets/${name}.${ext}`, import.meta.url), 'utf8');
+const catalog = JSON.parse(readFileSync(new URL('../../presets/presets.json', import.meta.url), 'utf8'));
 const runner = createRunner({ timeoutMs: 20000 });
 const col = (trace, name) => {
   const k = trace.columns.indexOf(name);
@@ -18,8 +19,8 @@ const col = (trace, name) => {
 };
 const maxOf = (a) => a.reduce((m, v) => Math.max(m, v), -Infinity);
 
-async function run(source) {
-  const res = await runner.run({ source });
+async function run(source, form = 'free') {
+  const res = await runner.run({ source, form });
   expect(res.status).toBe('ok');
   expect(res.trace.warnings).toEqual([]);
   expect(res.compilerMessages).toEqual([]);
@@ -34,14 +35,41 @@ function setParam(source, name, value) {
 }
 
 describe.skipIf(!ready)('presets', () => {
-  it('all presets compile with -std=f2018 -Wall -Wextra -pedantic and no warnings (R6.4)', () => {
-    for (const name of ['oscillator', 'projectile', 'threebody']) {
+  it('all presets compile with strict warnings and none are reported (R6.4)', () => {
+    // free form: -std=f2018; fixed form: -std=legacy (FORTRAN 77) and -std=f95
+    const checks = catalog.flatMap((p) => (p.form === 'fixed'
+      ? [[p, 'legacy', 'f'], [p, 'f95', 'f']]
+      : [[p, 'f2018', 'f90']]));
+    for (const [p, std, ext] of checks) {
       const out = execFileSync('docker', ['run', '--rm', '-i', '--network', 'none', '--read-only',
         '--tmpfs', '/work:rw,exec,size=16m,uid=1000,gid=1000', '--entrypoint', 'sh', 'fortran-lab-sandbox:latest',
-        '-c', 'cat > /work/m.f90 && gfortran -std=f2018 -Wall -Wextra -pedantic -fsyntax-only /work/m.f90 2>&1'],
-      { input: preset(name), encoding: 'utf8' });
-      expect(out, name).toBe('');
+        '-c', `cat > /work/m.${ext} && gfortran -std=${std} -Wall -Wextra -pedantic -fsyntax-only /work/m.${ext} 2>&1`],
+      { input: readFileSync(new URL(`../../presets/${p.file}`, import.meta.url), 'utf8'), encoding: 'utf8' });
+      expect(out, `${p.id} -std=${std}`).toBe('');
     }
+  });
+
+  describe('FORTRAN 77 oscillator (fixed form)', () => {
+    const src = preset('oscillator77', 'f');
+
+    it('follows the punched-card layout: labels in 1-5, code from column 7, nothing past 72', () => {
+      src.trimEnd().split('\n').forEach((line, i) => {
+        expect(line.length, `line ${i + 1}`).toBeLessThanOrEqual(72);
+        if (/^[cC*]/.test(line)) return; // comment card
+        expect(line.slice(0, 5), `label field, line ${i + 1}`).toMatch(/^[ 0-9]*$/);
+      });
+    });
+
+    it('prints exactly the same numbers as the Fortran 90 oscillator', async () => {
+      const f77 = await run(src, 'fixed');
+      const f90 = await run(preset('oscillator'));
+      expect(f77.columns).toEqual(['t', 'x', 'v']);
+      expect(f77.rows).toEqual(f90.rows);
+    });
+
+    it('fails to compile as free form, as real F77 should', async () => {
+      await expect(runner.run({ source: src, form: 'free' })).rejects.toMatchObject({ code: 'COMPILE_ERROR' });
+    });
   });
 
   describe('damped oscillator (R6.1)', () => {
