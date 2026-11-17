@@ -23,10 +23,10 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 4.1 Write `oscillator.f90`, `projectile.f90`, `threebody.f90` with `# t x v`-style headers. _R6_
   - [x] 4.2 Verify each compiles and produces sane output (energy check for the three-body case).
 
-- [ ] 5. API server
-  - [ ] 5.1 Express app with `/api/health`, `/api/presets`, `/api/run`. _R2, R8.3_
-  - [ ] 5.2 Input validation, size limit, `form` allow-list, per-IP rate limit.
-  - [ ] 5.3 Supertest API tests.
+- [x] 5. API server
+  - [x] 5.1 Express app with `/api/health`, `/api/presets`, `/api/run`. _R2, R8.3_
+  - [x] 5.2 Input validation, size limit, `form` allow-list, per-IP rate limit.
+  - [x] 5.3 Supertest API tests.
 
 - [ ] 6. Frontend: editor and plots
   - [ ] 6.1 Vite + React shell, Monaco editor, Fortran grammar, preset picker. _R1_

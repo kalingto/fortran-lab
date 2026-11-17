@@ -66,13 +66,22 @@ fortran-lab/
 
 ## API
 
-`POST /api/run` body `{ source: string, form: "free"|"fixed" }`
-- 200 `{ trace, warnings, stderr, elapsedMs, truncated }`
-- 400 `{ code: "COMPILE_ERROR", messages: [{line, text}] }`
-- 400 `{ code: "SOURCE_TOO_LARGE" | "BAD_REQUEST" }`
-- 408 `{ code: "TIMEOUT" }`
-- 429 `{ code: "RATE_LIMITED" }`
-- 503 `{ code: "DOCKER_UNAVAILABLE" }`
+`GET /api/health` → 200 `{ status: "ok", docker, image }` or 503 `{ status: "degraded", docker, image, message }`. Cached for 5 s.
+
+`GET /api/presets` → `[{ id, title, description, form, plot }]`. `GET /api/presets/:id` adds `source`. The catalog is `presets/presets.json`; `plot` is `{ mode: "time", x, y: [...] }` or `{ mode: "xy", pairs: [[x, y], ...] }`.
+
+`POST /api/run` body `{ source: string, form?: "free"|"fixed" }` (JSON only, body limit 256 KB, source limit 64 KB)
+- 200 `{ status: "ok"|"runtime_error"|"output_truncated"|"killed", exitCode, trace, truncated, stderr, compilerMessages, elapsedMs }`
+- 400 `BAD_REQUEST` (invalid JSON, missing source, bad form)
+- 413 `SOURCE_TOO_LARGE`
+- 415 `UNSUPPORTED_MEDIA_TYPE`
+- 422 `COMPILE_ERROR` `{ messages: [{ line, column, severity, text }], compilerOutput }`
+- 422 `TIMEOUT` `{ stage }`. Not 408, because some clients retry 408 automatically.
+- 429 `RATE_LIMITED` with `Retry-After` (token bucket per client IP, default 30 per minute)
+- 503 `BUSY` | `DOCKER_UNAVAILABLE` | `SANDBOX_IMAGE_MISSING`
+- 500 `SANDBOX_ERROR` | `INTERNAL` (details logged server-side only)
+
+Every error body is `{ code, message, ... }`. `X-Forwarded-For` is ignored unless `TRUST_PROXY` is set. Logs record status and timing, never source code.
 
 `POST /api/convert` body `{ source, form, provider? }`
 - 200 `{ python, provider, warnings }`

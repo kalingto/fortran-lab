@@ -1,0 +1,26 @@
+[
+  {
+    "id": "oscillator",
+    "file": "oscillator.f90",
+    "form": "free",
+    "title": "Damped harmonic oscillator",
+    "description": "A mass on a spring with friction. Semi-implicit Euler, 1970s textbook style.",
+    "plot": { "mode": "time", "x": "t", "y": ["x", "v"] }
+  },
+  {
+    "id": "projectile",
+    "file": "projectile.f90",
+    "form": "free",
+    "title": "Projectile with air drag",
+    "description": "A ball launched at 50 m/s and 45 degrees through air with quadratic drag. RK4.",
+    "plot": { "mode": "xy", "pairs": [["x", "y"]] }
+  },
+  {
+    "id": "threebody",
+    "file": "threebody.f90",
+    "form": "free",
+    "title": "Three-body figure-eight orbit",
+    "description": "Three equal stars chasing each other around a figure eight (Chenciner & Montgomery, 2000). RK4.",
+    "plot": { "mode": "xy", "pairs": [["x1", "y1"], ["x2", "y2"], ["x3", "y3"]] }
+  }
+]

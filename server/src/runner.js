@@ -252,5 +252,30 @@ export function createRunner(options = {}) {
     return limiter.run(async () => interpret(await execute(source, form)));
   }
 
-  return { run, config: cfg, limiter };
+  /**
+   * Check that the Docker engine is reachable and the sandbox image exists.
+   * Results are cached briefly so /api/health cannot be used to spawn many processes.
+   * @returns {Promise<{ docker: boolean, image: boolean, message?: string }>}
+   */
+  let healthCache = null;
+  function checkHealth({ cacheMs = 5000 } = {}) {
+    if (healthCache && Date.now() - healthCache.at < cacheMs) return healthCache.promise;
+    const promise = new Promise((resolve) => {
+      let stderr = '';
+      const p = spawn(cfg.dockerPath, ['image', 'inspect', '--format', '{{.Id}}', cfg.image], { stdio: ['ignore', 'ignore', 'pipe'] });
+      const timer = setTimeout(() => p.kill('SIGKILL'), 3000);
+      p.stderr.on('data', (c) => { stderr += c; });
+      p.on('error', () => { clearTimeout(timer); resolve({ docker: false, image: false, message: 'Docker CLI not found' }); });
+      p.on('close', (code) => {
+        clearTimeout(timer);
+        if (code === 0) resolve({ docker: true, image: true });
+        else if (DAEMON_DOWN.test(stderr) || code === null) resolve({ docker: false, image: false, message: 'Docker engine is not reachable' });
+        else resolve({ docker: true, image: false, message: `Sandbox image ${cfg.image} not found; run "npm run build:sandbox"` });
+      });
+    });
+    healthCache = { at: Date.now(), promise };
+    return promise;
+  }
+
+  return { run, checkHealth, config: cfg, limiter };
 }
