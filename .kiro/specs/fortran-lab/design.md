@@ -48,7 +48,17 @@ fortran-lab/
 
 ### Converters (`server/src/converters`)
 - Interface: `convert({ source, form }) → { python, warnings } | throws ConvertError{ code, line, construct }`.
-- `rules`: tokenizer plus recursive-descent parser for the supported subset, then a Python code generator. Arrays are 1-based in Fortran, so generated code uses an index offset helper. `DO` loops with a constant stride become `for i in range(...)`. Vectorizable whole-array expressions map to NumPy.
+- `rules` (`server/src/converters/fortran/`): four stages.
+  1. `source.js`: physical lines to logical statements (fixed/free form, comments, continuation, labels, `;`).
+  2. `lexer.js`: tokens (case-insensitive names, `D`/`E` exponents, `_kind` suffixes, `.op.` operators).
+  3. `parser.js`: recursive-descent parser to a syntax tree; matches F77 labelled `DO 10 ... 10 CONTINUE`, including shared labels.
+  4. `codegen.js`: symbol tables, types (INTEGER, REAL(4/8), LOGICAL, CHARACTER), implicit typing rules, Python output.
+  - `runtime.js`: Python helpers included only when used: `_idiv`/`_imod`/`_ipow` (Fortran integer semantics), `_nint` (round half away from zero), `_rpow` (NaN for negative base), `_wl` (gfortran list-directed layout), `_wf` (FORMAT engine: A, I, F, E, ES, EN, D, G, L, X, T, /, kP, SP/SS, repeat groups, reversion).
+  - Arrays are NumPy arrays in Fortran (column) order; `a(i)` becomes `a[i - lb]` with the declared lower bound. Whole-array assignment is in place (`a[...] = ...`) so arguments are updated like Fortran's pass-by-reference.
+  - Subroutines return the scalar arguments they change; callers assign them back. Internal procedures become nested functions with `nonlocal` for host variables they assign.
+  - `DO` loops become `range(...)`; when the loop variable is read after the loop, `for ... else` sets it to Fortran's final value.
+  - Default-REAL constants keep their exact single-precision value (0.1 becomes 0.10000000149011612) to match Fortran; REAL variables are computed in double precision (warning).
+  - Unsupported (ConvertError with line and construct): GOTO, COMMON, EQUIVALENCE, modules, derived types, ALLOCATABLE, pointers, file I/O and READ, SELECT CASE, WHERE/FORALL, statement functions, F77 sequence association, COMPLEX, quad precision.
 - `preset`: matches a SHA-256 of the normalized source to a stored `.py`. Used as a fast path and a safety net for the demo.
 - `ollama`, `bedrock`: send a fixed system prompt plus the source. The reply is validated: it must parse as Python (`ast.parse` check in a sandbox) and must print rows in the Trace format.
 - Provider is chosen with `CONVERTER_PROVIDER`. Default is `rules` with `preset` fallback.

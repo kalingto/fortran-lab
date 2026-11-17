@@ -38,12 +38,14 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 6.6 Empty-state handling. _R4.6_
   - [x] 6.7 Warn when the source layout does not match the FORM setting, with a one-click switch (never rewrites code). _R1.4_
 
-- [ ] 7. Converter: rules provider
-  - [ ] 7.1 Tokenizer and parser for the supported subset (fixed and free form). _R5.3_
-  - [ ] 7.2 Python code generator with 1-based index helper and NumPy mapping.
-  - [ ] 7.3 `ConvertError` with line and construct for unsupported code. _R5.4_
-  - [ ] 7.4 Property test: output parses as Python or an error is thrown. _R5.4_
-  - [ ] 7.5 Preset equivalence test: Fortran vs Python outputs within 1e-6. _R5.7_
+- [x] 7. Converter: rules provider
+  - [x] 7.1 Tokenizer and parser for the supported subset (fixed and free form). _R5.3_
+  - [x] 7.2 Python code generator with 1-based index helper and NumPy mapping.
+  - [x] 7.3 `ConvertError` with line and construct for unsupported code. _R5.4_
+  - [x] 7.4 Property test: output parses as Python or an error is thrown. _R5.4_
+  - [x] 7.5 Preset equivalence test: Fortran vs Python outputs within 1e-6. _R5.7_ (all four presets are byte-identical on x86-64)
+  - [x] 7.6 Differential property test: random programs from the supported subset give the same printout and exit code in gfortran and Python; fixture programs for integer maths, arrays, procedures, F77, strings, control flow and FORMAT. _R5.3_
+  - [x] 7.7 `npm run convert -- <file>` command-line converter.
 
 - [ ] 8. Converter: providers and endpoint
   - [ ] 8.1 Provider interface, `preset` fast path, `POST /api/convert`. _R5.2_
