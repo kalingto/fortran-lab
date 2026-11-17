@@ -93,9 +93,17 @@ fortran-lab/
 
 Every error body is `{ code, message, ... }`. `X-Forwarded-For` is ignored unless `TRUST_PROXY` is set. Logs record status and timing, never source code.
 
-`POST /api/convert` body `{ source, form, provider? }`
-- 200 `{ python, provider, warnings }`
-- 422 `{ code: "UNSUPPORTED_CONSTRUCT", construct, line }`
+`GET /api/convert/providers` → `{ default, providers: [{ name, kind: "rules"|"ai", label, available, reason? }] }`
+
+`POST /api/convert` body `{ source, form?, provider?: "auto"|"rules"|"ollama"|"bedrock" }` (JSON only, source limit 64 KB)
+- `auto` (default): rules converter first; an AI provider only for UNSUPPORTED_CONSTRUCT. Syntax errors are never sent to AI.
+- 200 `{ python, provider, warnings, cached }`. AI results always carry a warning to compare against Fortran.
+- 400 `BAD_REQUEST` | `UNKNOWN_PROVIDER`; 413 `SOURCE_TOO_LARGE`; 415 `UNSUPPORTED_MEDIA_TYPE`
+- 422 `UNSUPPORTED_CONSTRUCT` | `SYNTAX_ERROR` `{ line, construct }`
+- 429 `RATE_LIMITED` with `Retry-After`: 60 conversions per minute per client, plus 10 AI conversions per hour (`AI_CONVERSIONS_PER_HOUR`)
+- 502 `INVALID_OUTPUT` (AI code failed the checker) | `PROVIDER_ERROR`; 503 `PROVIDER_UNAVAILABLE` | `VALIDATOR_UNAVAILABLE`
+- AI output is never returned unchecked. The checker (`validatePython.js`) parses it with `ast` in the no-network Python container and refuses imports other than numpy/math/sys (blocking Pyodide's `js` and `pyodide.http`), eval/exec/open/`__import__`, dunder attributes other than `__name__`/`__doc__`, and file/process APIs. It never runs the code.
+- Results are cached (LRU, 200 entries, keyed by provider, form and SHA-256 of the source), and the presets are converted at startup.
 
 ## Security
 

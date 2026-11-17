@@ -47,11 +47,12 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 7.6 Differential property test: random programs from the supported subset give the same printout and exit code in gfortran and Python; fixture programs for integer maths, arrays, procedures, F77, strings, control flow and FORMAT. _R5.3_
   - [x] 7.7 `npm run convert -- <file>` command-line converter.
 
-- [ ] 8. Converter: providers and endpoint
-  - [ ] 8.1 Provider interface, `preset` fast path, `POST /api/convert`. _R5.2_
-  - [ ] 8.2 Rate limit for AI providers. _R5.9_
-  - [ ] 8.3 Optional `ollama` provider with output validation.
-  - [ ] 8.4 Optional `bedrock` provider using `@aws-sdk/client-bedrock-runtime` (Converse API); key and region from environment. _R5.8_
+- [x] 8. Converter: providers and endpoint
+  - [x] 8.1 Provider interface, `preset` fast path, `POST /api/convert`. _R5.2_
+  - [x] 8.2 Rate limit for AI providers. _R5.9_
+  - [x] 8.3 Optional `ollama` provider with output validation. (live-tested with llama3.2:3b: `OLLAMA_LIVE=1`)
+  - [x] 8.4 Optional `bedrock` provider using `@aws-sdk/client-bedrock-runtime` (Converse API); key and region from environment. _R5.8_ (tested with a fake client; not called live)
+  - [x] 8.5 AI output checker (`validatePython.js`): parses in the Python container, imports only numpy/math/sys, refuses eval/exec/open, dunder tricks, file/network APIs; `auto` provider = rules first, AI only for unsupported constructs; LRU cache; presets converted at startup.
 
 - [ ] 9. Browser Python and comparison
   - [ ] 9.1 Pyodide Web Worker with lazy load and NumPy. _R5.5_

@@ -3,6 +3,10 @@
 import { createApp } from './app.js';
 import { createRunner } from './runner.js';
 import { loadPresets } from './presets.js';
+import { createConverterService, createRulesProvider } from './converters/index.js';
+import { createOllamaProvider } from './converters/providers/ollama.js';
+import { createBedrockProvider } from './converters/providers/bedrock.js';
+import { createPythonValidator } from './converters/validatePython.js';
 
 const env = process.env;
 const port = Number(env.PORT ?? 3001);
@@ -16,13 +20,30 @@ const runner = createRunner({
   ...(env.MAX_CONCURRENT_RUNS && { maxConcurrent: Number(env.MAX_CONCURRENT_RUNS) }),
 });
 const presets = await loadPresets();
+const log = (entry) => console.log(JSON.stringify({ time: new Date().toISOString(), ...entry }));
+
+// Converter providers: rules always; AI providers only when configured (R5.2, R5.8)
+const providers = [createRulesProvider()];
+if (env.OLLAMA_MODEL) providers.push(createOllamaProvider({ url: env.OLLAMA_URL, model: env.OLLAMA_MODEL }));
+if (env.BEDROCK_MODEL_ID) providers.push(createBedrockProvider({ modelId: env.BEDROCK_MODEL_ID, region: env.AWS_REGION ?? env.AWS_DEFAULT_REGION }));
+const converter = createConverterService({
+  providers,
+  defaultProvider: env.CONVERTER_PROVIDER ?? 'auto',
+  validate: createPythonValidator({ image: env.PYTHON_IMAGE }),
+  log,
+});
+const aiPerHour = Number(env.AI_CONVERSIONS_PER_HOUR ?? 10);
+
 const app = createApp({
   runner,
   presets,
+  converter,
+  aiRate: { capacity: aiPerHour, refillPerSec: aiPerHour / 3600 },
   trustProxy,
   rate: { capacity: Number(env.RUNS_PER_MINUTE ?? 30), refillPerSec: Number(env.RUNS_PER_MINUTE ?? 30) / 60 },
-  log: (entry) => console.log(JSON.stringify({ time: new Date().toISOString(), ...entry })),
+  log,
 });
+converter.warm(presets).then(() => log({ event: 'converter_ready', providers: providers.map((p) => p.name), cached: converter.cacheSize() }));
 
 const server = app.listen(port, host, async () => {
   console.log(`fortran-lab API listening on http://${host}:${port}`);

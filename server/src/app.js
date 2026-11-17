@@ -2,14 +2,22 @@
 import express from 'express';
 import { RunnerError } from './runner.js';
 import { createRateLimiter, rateLimitMiddleware } from './rateLimit.js';
+import { createConverterService, createRulesProvider, ConversionError } from './converters/index.js';
 
 /** HTTP status for each stable error code. */
 export const STATUS_BY_CODE = Object.freeze({
   BAD_REQUEST: 400,
   NOT_FOUND: 404,
+  UNKNOWN_PROVIDER: 400,
   SOURCE_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   COMPILE_ERROR: 422,
+  UNSUPPORTED_CONSTRUCT: 422, // the converter cannot translate this Fortran
+  SYNTAX_ERROR: 422,
+  INVALID_OUTPUT: 502, // an AI provider returned code that failed the checks
+  PROVIDER_ERROR: 502,
+  PROVIDER_UNAVAILABLE: 503,
+  VALIDATOR_UNAVAILABLE: 503,
   TIMEOUT: 422, // the program ran too long; not 408, which clients may retry automatically
   RATE_LIMITED: 429,
   SANDBOX_ERROR: 500,
@@ -33,11 +41,20 @@ function errorBody(err) {
  *   runner: { run: Function, checkHealth: Function },
  *   presets: object[],
  *   rate?: { capacity: number, refillPerSec: number },
+ *   converter?: ReturnType<typeof createConverterService>,
+ *   convertRate?: { capacity: number, refillPerSec: number },
+ *   aiRate?: { capacity: number, refillPerSec: number },
  *   trustProxy?: boolean | number | string,
  *   log?: (entry: object) => void,
  * }} deps
  */
-export function createApp({ runner, presets, rate = { capacity: 30, refillPerSec: 0.5 }, trustProxy = false, log = () => {} }) {
+export function createApp({
+  runner, presets, rate = { capacity: 30, refillPerSec: 0.5 },
+  converter = createConverterService({ providers: [createRulesProvider()] }),
+  convertRate = { capacity: 60, refillPerSec: 1 },
+  aiRate = { capacity: 10, refillPerSec: 10 / 3600 },
+  trustProxy = false, log = () => {},
+}) {
   const app = express();
   app.disable('x-powered-by');
   // Only trust X-Forwarded-For when a known proxy is in front; otherwise clients could fake their IP.
@@ -94,6 +111,37 @@ export function createApp({ runner, presets, rate = { capacity: 30, refillPerSec
       if (!(err instanceof RunnerError)) throw err;
       log({ event: 'run', ip: req.ip, status: 'error', code: err.code, elapsedMs: Date.now() - started });
       return res.status(STATUS_BY_CODE[err.code] ?? 500).json(errorBody(err));
+    }
+  });
+
+  // ---- Fortran -> Python (R5) --------------------------------------------
+  app.get('/api/convert/providers', async (req, res) => {
+    res.json({ default: converter.defaultProvider, providers: await converter.list() });
+  });
+
+  const convertLimiter = createRateLimiter(convertRate);
+  const aiLimiter = createRateLimiter(aiRate); // R5.9: AI calls cost money or CPU
+  app.post('/api/convert', rateLimitMiddleware(convertLimiter), async (req, res) => {
+    if (!req.is('application/json')) {
+      return res.status(415).json({ code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Send JSON with Content-Type: application/json' });
+    }
+    const { source, form = 'free', provider } = req.body ?? {};
+    if (provider !== undefined && (typeof provider !== 'string' || !/^[a-z]{1,20}$/.test(provider))) {
+      return res.status(400).json({ code: 'UNKNOWN_PROVIDER', message: 'provider must be a short lowercase name' });
+    }
+    const started = Date.now();
+    try {
+      const out = await converter.convert({
+        source, form, provider,
+        allowAi: () => { const r = aiLimiter.take(req.ip ?? 'unknown'); return { allowed: r.allowed, retryAfterSec: r.retryAfterSec }; },
+      });
+      log({ event: 'convert', ip: req.ip, provider: out.provider, cached: out.cached, ms: Date.now() - started });
+      return res.json(out);
+    } catch (err) {
+      if (!(err instanceof ConversionError)) throw err;
+      log({ event: 'convert', ip: req.ip, status: 'error', code: err.code, ms: Date.now() - started });
+      if (err.details.retryAfterSec) res.set('Retry-After', String(err.details.retryAfterSec));
+      return res.status(STATUS_BY_CODE[err.code] ?? 500).json({ code: err.code, message: err.message, ...err.details });
     }
   });
 

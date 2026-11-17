@@ -32,6 +32,12 @@ export const api = {
   health: () => request('/api/health').catch((e) => (e.status === 503 ? e.body : Promise.reject(e))),
   presets: () => request('/api/presets'),
   preset: (id) => request(`/api/presets/${encodeURIComponent(id)}`),
+  convertProviders: () => request('/api/convert/providers'),
+  convert: (source, form, provider) => request('/api/convert', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source, form, ...(provider ? { provider } : {}) }),
+  }),
   run: (source, form, signal) => request('/api/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
