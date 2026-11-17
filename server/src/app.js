@@ -102,6 +102,7 @@ export function createApp({
         status: result.status,
         exitCode: result.exitCode,
         trace: result.trace,
+        stdout: result.stdout, // raw printout, so the browser can check byte-identical Python output (R5.6)
         truncated: result.truncated,
         stderr: result.stderr,
         compilerMessages: result.compilerMessages,

@@ -10,7 +10,7 @@ ALLOWED = {'numpy', 'math', 'sys'}
 BANNED = {'eval', 'exec', 'compile', 'open', '__import__', 'input', 'globals', 'locals', 'vars',
           'getattr', 'setattr', 'delattr', 'breakpoint', 'memoryview'}
 SAFE_DUNDERS = {'__name__', '__doc__'}  # everything else (__class__, __globals__, __subclasses__ ...) is refused
-BANNED_ATTRS = {'system', 'popen', 'spawn', 'fork', 'remove', 'unlink', 'rmtree', 'load', 'loads', 'fromfile', 'tofile', 'save', 'savetxt', 'loadtxt', 'genfromtxt', 'ctypeslib'}
+BANNED_ATTRS = {'modules', '_getframe', 'settrace', 'setprofile', 'meta_path', 'path_hooks', 'system', 'popen', 'spawn', 'fork', 'remove', 'unlink', 'rmtree', 'load', 'loads', 'fromfile', 'tofile', 'save', 'savetxt', 'loadtxt', 'genfromtxt', 'ctypeslib'}
 problems = []
 try:
     tree = ast.parse(src)

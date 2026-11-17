@@ -54,9 +54,12 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 8.4 Optional `bedrock` provider using `@aws-sdk/client-bedrock-runtime` (Converse API); key and region from environment. _R5.8_ (tested with a fake client; not called live)
   - [x] 8.5 AI output checker (`validatePython.js`): parses in the Python container, imports only numpy/math/sys, refuses eval/exec/open, dunder tricks, file/network APIs; `auto` provider = rules first, AI only for unsupported constructs; LRU cache; presets converted at startup.
 
-- [ ] 9. Browser Python and comparison
-  - [ ] 9.1 Pyodide Web Worker with lazy load and NumPy. _R5.5_
-  - [ ] 9.2 Compare view with max abs/relative difference per column. _R5.6_
+- [x] 9. Browser Python and comparison
+  - [x] 9.1 Pyodide Web Worker with lazy load and NumPy. _R5.5_
+  - [x] 9.2 Compare view with max abs/relative difference per column. _R5.6_
+  - [x] 9.3 Resurrect button: convert on the server, load Pyodide in parallel, reuse or rerun Fortran, run Python in a Web Worker (30 s limit, 5 MB output cap), Fortran/Python/Compare plot views with dashed overlay, verdict (byte-identical / within 1e-6 / differs), read-only Python tab with folded helpers, copy and download, stale-conversion warning.
+  - [x] 9.4 Browser runtime guard: converted code may import only numpy/math/sys/time, gets a reduced `sys`, and has no open/eval/exec/compile. Checker also refuses `sys.modules`-style escapes.
+  - [x] 9.5 Browser check: all four presets' Python is byte-identical in Pyodide; first Resurrect about 6 s (Python + NumPy download), later ones under 1 s.
 
 - [ ] 10. Theme and polish (Costume Contest touches)
   - [ ] 10.1 Phosphor green CRT style, scanlines, line-printer panel, punch-card loader. _R7.1_

@@ -135,7 +135,7 @@ class Converter {
     imports.push('', 'import numpy as np');
     out.push(...imports, '');
     const helpers = helperSource([...this.helpers]);
-    if (helpers) out.push('', '# --- Fortran semantics helpers ---------------------------------------', helpers, '');
+    if (helpers) out.push('', '#region Fortran semantics helpers (generated)', helpers, '#endregion', '');
     out.push('', bodies.join('\n\n\n'), '', '', 'main()', '');
     return { python: out.join('\n').replace(/\n{4,}/g, '\n\n\n'), warnings: [...this.warnings] };
   }

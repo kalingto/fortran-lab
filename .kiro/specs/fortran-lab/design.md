@@ -70,7 +70,7 @@ fortran-lab/
 - **Editor**: `@monaco-editor/react` with a custom Monarch Fortran grammar.
 - **Plot2D**: Canvas with a typed-array draw loop. For large traces, decimate by min/max per pixel column. Animation uses `requestAnimationFrame` and a cursor index.
 - **Plot3D**: Three.js line geometry with `OrbitControls`.
-- **Pyodide**: loaded lazily in a Web Worker so the UI stays responsive. The worker loads NumPy, runs the Python, captures stdout, and returns text for `parseTrace` (shared module between client and server).
+- **Pyodide** (314.0.8, Python 3.14, NumPy 2.4): its core files are bundled from npm (`vite-plugin-static-copy`, served at `/assets/pyodide/`); NumPy is fetched from the Pyodide CDN on first use and checked against the SHA-256 hashes in the bundled `pyodide-lock.json`. It loads lazily in a module Web Worker (`client/src/python/pyodideWorker.js`), started while the server converts. The page-side runner (`pythonRunner.js`) enforces a 30 s limit and a 5 MB output cap by terminating the worker. A Python harness restricts imports to numpy/math/sys/time, hands out a reduced `sys`, and removes open/eval/exec/compile from builtins. Output goes through the same `parseTrace` as Fortran output, and `compare.js` reports per-column max absolute and relative differences and whether the printouts are byte-identical.
 - **Compare view**: overlays Fortran and Python Traces, shows max absolute and relative difference per column.
 - **Theme**: CSS variables, phosphor glow with `text-shadow`, scanline overlay, `prefers-reduced-motion` support.
 

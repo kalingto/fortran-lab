@@ -68,7 +68,7 @@ describe('POST /api/run', () => {
     const res = await request(app).post('/api/run').send({ source: 'end', form: 'fixed' }).expect(200);
     expect(runner.calls).toEqual([{ source: 'end', form: 'fixed' }]);
     expect(res.body).toMatchObject({ status: 'ok', trace: okResult.trace, elapsedMs: 12 });
-    expect(res.body).not.toHaveProperty('stdout'); // the trace already holds the data
+    expect(res.body.stdout).toBe(okResult.stdout); // raw printout for the Fortran/Python comparison
   });
 
   it('defaults form to free', async () => {

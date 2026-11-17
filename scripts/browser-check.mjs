@@ -62,6 +62,7 @@ const setSource = async (text) => {
   const got = await evaluate('window.__labEditor.getValue()');
   if (got !== text) throw new Error('editor did not accept the new source');
 };
+const setSelectValue = (sel, v) => evaluate(`(() => { const s = ${sel}; s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
 const clickRun = () => evaluate("document.querySelector('button.run').click(), true");
 const status = () => evaluate("document.querySelector('.status').textContent");
 
@@ -137,6 +138,36 @@ try {
   check('100,000-row run completes', /100000 rows/.test(done), done);
   check('animation frames: worst < 100 ms (R4.5)', worst < 100, `${frames.length} frames, p95 ${p95.toFixed(1)} ms, worst ${worst.toFixed(1)} ms, last draw ${drawMs}`);
   console.log('      screenshot:', await shot('flab-100k'));
+
+  // 3. Resurrect: Fortran -> Python in the browser (Pyodide), compared with gfortran
+  const t0 = Date.now();
+  await send('Page.navigate', { url: `${URL_BASE}?preset=threebody&resurrect=1` });
+  await waitFor("/^(RESURRECTED|DIFFERENT|CANNOT|PYTHON|AI |CODE )/.test(document.querySelector('.status')?.textContent ?? '')", 180000);
+  const coldMs = Date.now() - t0;
+  const verdict = await status();
+  check('three-body: resurrected Python is byte-identical to Fortran', /byte-identical/.test(verdict), `${verdict} · ${(coldMs / 1000).toFixed(1)} s incl. first Pyodide + NumPy load`);
+  const cells = await evaluate("[...document.querySelectorAll('.compare-table td')].map(td => td.textContent)");
+  check('compare table: every column differs by 0', cells.length > 0 && cells.every((c) => c === '0'), `${cells.length} cells`);
+  check('Python tab shows the converted code', await evaluate("document.querySelector('.tab.active')?.textContent.includes('PYTHON') && document.querySelector('.python-view')?.textContent.includes('BUILT-IN CONVERTER')"));
+  const folded = await waitFor("[...document.querySelectorAll('.python-view .view-line')].slice(0, 16).some((l) => l.textContent.replace(/\u00a0/g, ' ').startsWith('def main'))", 5000).then(() => true, () => false);
+  check('helpers are folded so the program is visible first', folded);
+  check('plot shows Fortran and Python overlaid', await evaluate("document.querySelector('.plot-pane .tab.active')?.textContent === 'COMPARE'"));
+  console.log('      screenshot:', await shot('flab-resurrect'));
+
+  // 4. A second resurrection reuses the loaded Python, so it is fast
+  await setSelectValue("[...document.querySelectorAll('.toolbar select')][0]", 'oscillator77');
+  await waitFor("window.__labEditor && window.__labEditor.getValue().includes('PROGRAM OSC77')");
+  const t1 = Date.now();
+  await evaluate("document.querySelector('button.resurrect').click(), true");
+  await waitFor("/^(RESURRECTED|DIFFERENT|CANNOT|PYTHON)/.test(document.querySelector('.status')?.textContent ?? '')", 60000);
+  const warmMs = Date.now() - t1;
+  check('F77 oscillator: resurrected and byte-identical', /byte-identical/.test(await status()), await status());
+  check('second resurrection is fast (Python already loaded)', warmMs < 8000, `${(warmMs / 1000).toFixed(1)} s`);
+
+  // 5. Editing the Fortran marks the Python as stale
+  await setSource(`${await evaluate('window.__labEditor.getValue()')}C     EDITED\n`);
+  await sleep(200);
+  check('editing the Fortran marks the Python as stale', await evaluate("document.querySelector('.python-view')?.textContent.includes('has changed since this conversion') ?? false"));
 } catch (e) {
   check('browser check ran', false, e.message);
   try { console.log('      status:', await status()); console.log('      editor first line:', await evaluate("document.querySelector('.view-line')?.textContent")); console.log('      screenshot:', await shot('flab-debug')); } catch {}

