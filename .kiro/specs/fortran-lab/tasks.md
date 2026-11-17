@@ -29,12 +29,12 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [x] 5.3 Supertest API tests.
 
 - [ ] 6. Frontend: editor and plots
-  - [ ] 6.1 Vite + React shell, Monaco editor, Fortran grammar, preset picker. _R1_
-  - [ ] 6.2 Run flow with status and error display. _R8.1_
-  - [ ] 6.3 `Plot2D` (time series and x–y path) with animation controls, pan, zoom. _R4.1-R4.4_
-  - [ ] 6.4 Min/max decimation for large traces; measure 100k rows. _R4.5_
-  - [ ] 6.5 `Plot3D` with Three.js and orbit controls. _R4.1_
-  - [ ] 6.6 Empty-state handling. _R4.6_
+  - [x] 6.1 Vite + React shell, Monaco editor, Fortran grammar, preset picker. _R1_
+  - [x] 6.2 Run flow with status and error display. _R8.1_
+  - [x] 6.3 `Plot2D` (time series and x–y path) with animation controls, pan, zoom. _R4.1-R4.4_
+  - [x] 6.4 Min/max decimation for large traces; measure 100k rows. _R4.5_ (`npm run check:browser`: worst frame 33 ms, draw 2.5-3 ms)
+  - [ ] 6.5 `Plot3D` with Three.js and orbit controls. _R4.1_ (deferred: no preset outputs x, y, z yet; pair with S2 Lorenz attractor)
+  - [x] 6.6 Empty-state handling. _R4.6_
 
 - [ ] 7. Converter: rules provider
   - [ ] 7.1 Tokenizer and parser for the supported subset (fixed and free form). _R5.3_

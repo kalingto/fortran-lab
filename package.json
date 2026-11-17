@@ -9,20 +9,27 @@
   },
   "workspaces": [
     "shared",
-    "server"
+    "server",
+    "client"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run -w client build",
     "start": "node server/src/index.js",
     "dev:server": "node --watch server/src/index.js",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "build:sandbox": "docker build -t fortran-lab-sandbox:latest sandbox",
-    "sandbox:run": "sh scripts/sandbox-run.sh"
+    "sandbox:run": "sh scripts/sandbox-run.sh",
+    "check:browser": "node scripts/browser-check.mjs"
   },
   "devDependencies": {
     "fast-check": "^4.10.2",
     "supertest": "^7.3.2",
     "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "dompurify": "3.4.18"
   }
 }
