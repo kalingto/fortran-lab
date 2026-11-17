@@ -1,8 +1,28 @@
 // HTTP API for the lab (requirements R2, R8; design "API").
 import express from 'express';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { RunnerError } from './runner.js';
 import { createRateLimiter, rateLimitMiddleware } from './rateLimit.js';
 import { createConverterService, createRulesProvider, ConversionError } from './converters/index.js';
+
+/**
+ * Content-Security-Policy for the page. Pyodide compiles WebAssembly ('wasm-unsafe-eval')
+ * and fetches the NumPy wheel from its CDN; Monaco injects <style> elements.
+ */
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self'",
+  "connect-src 'self' https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 
 /** HTTP status for each stable error code. */
 export const STATUS_BY_CODE = Object.freeze({
@@ -45,6 +65,7 @@ function errorBody(err) {
  *   convertRate?: { capacity: number, refillPerSec: number },
  *   aiRate?: { capacity: number, refillPerSec: number },
  *   trustProxy?: boolean | number | string,
+ *   clientDir?: string,           // built client (client/dist) to serve in production
  *   log?: (entry: object) => void,
  * }} deps
  */
@@ -53,7 +74,7 @@ export function createApp({
   converter = createConverterService({ providers: [createRulesProvider()] }),
   convertRate = { capacity: 60, refillPerSec: 1 },
   aiRate = { capacity: 10, refillPerSec: 10 / 3600 },
-  trustProxy = false, log = () => {},
+  trustProxy = false, clientDir = null, log = () => {},
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -149,6 +170,23 @@ export function createApp({
   app.use('/api', (req, res) => {
     res.status(404).json({ code: 'NOT_FOUND', message: `No route for ${req.method} ${req.path}` });
   });
+
+  // ---- The built page (production) --------------------------------------
+  if (clientDir && existsSync(path.join(clientDir, 'index.html'))) {
+    app.use(express.static(clientDir, {
+      index: 'index.html',
+      setHeaders(res, file) {
+        const rel = path.relative(clientDir, file).split(path.sep).join('/');
+        if (rel === 'index.html') {
+          res.set({ 'Cache-Control': 'no-cache', 'Content-Security-Policy': CONTENT_SECURITY_POLICY });
+        } else if (rel.startsWith('assets/pyodide/')) {
+          res.set('Cache-Control', 'public, max-age=86400'); // not content-hashed
+        } else if (rel.startsWith('assets/')) {
+          res.set('Cache-Control', 'public, max-age=31536000, immutable'); // content-hashed by Vite
+        }
+      },
+    }));
+  }
 
   // Error handler: JSON parse errors, oversized bodies, and unexpected failures.
   // eslint-disable-next-line no-unused-vars

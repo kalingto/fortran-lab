@@ -8,16 +8,27 @@ import { createOllamaProvider } from './converters/providers/ollama.js';
 import { createBedrockProvider } from './converters/providers/bedrock.js';
 import { createPythonValidator } from './converters/validatePython.js';
 
-const env = process.env;
-const port = Number(env.PORT ?? 3001);
+// Settings come from the environment (.env, docker compose). Empty values count as unset,
+// because compose passes unset optional variables as empty strings.
+const env = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined && v.trim() !== '').map(([k, v]) => [k, v.trim()]));
+function positiveNumber(name, fallback) {
+  if (env[name] === undefined) return fallback;
+  const n = Number(env[name]);
+  if (!(Number.isFinite(n) && n > 0)) {
+    console.error(`Invalid ${name}=${JSON.stringify(env[name])}: must be a positive number`);
+    process.exit(2);
+  }
+  return n;
+}
+const port = positiveNumber('PORT', 3001);
 const host = env.HOST ?? '127.0.0.1'; // local only by default
 const trustProxy = env.TRUST_PROXY === undefined ? false
   : /^\d+$/.test(env.TRUST_PROXY) ? Number(env.TRUST_PROXY) : env.TRUST_PROXY;
 
 const runner = createRunner({
   ...(env.SANDBOX_IMAGE && { image: env.SANDBOX_IMAGE }),
-  ...(env.RUN_TIMEOUT_MS && { timeoutMs: Number(env.RUN_TIMEOUT_MS) }),
-  ...(env.MAX_CONCURRENT_RUNS && { maxConcurrent: Number(env.MAX_CONCURRENT_RUNS) }),
+  ...(env.RUN_TIMEOUT_MS && { timeoutMs: positiveNumber('RUN_TIMEOUT_MS') }),
+  ...(env.MAX_CONCURRENT_RUNS && { maxConcurrent: positiveNumber('MAX_CONCURRENT_RUNS') }),
 });
 const presets = await loadPresets();
 const log = (entry) => console.log(JSON.stringify({ time: new Date().toISOString(), ...entry }));
@@ -32,15 +43,17 @@ const converter = createConverterService({
   validate: createPythonValidator({ image: env.PYTHON_IMAGE }),
   log,
 });
-const aiPerHour = Number(env.AI_CONVERSIONS_PER_HOUR ?? 10);
+const aiPerHour = positiveNumber('AI_CONVERSIONS_PER_HOUR', 10);
+const runsPerMinute = positiveNumber('RUNS_PER_MINUTE', 30);
 
 const app = createApp({
   runner,
   presets,
   converter,
+  clientDir: env.CLIENT_DIR ?? null,
   aiRate: { capacity: aiPerHour, refillPerSec: aiPerHour / 3600 },
   trustProxy,
-  rate: { capacity: Number(env.RUNS_PER_MINUTE ?? 30), refillPerSec: Number(env.RUNS_PER_MINUTE ?? 30) / 60 },
+  rate: { capacity: runsPerMinute, refillPerSec: runsPerMinute / 60 },
   log,
 });
 converter.warm(presets).then(() => log({ event: 'converter_ready', providers: providers.map((p) => p.name), cached: converter.cacheSize() }));

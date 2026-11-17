@@ -147,6 +147,33 @@ describe('POST /api/run', () => {
   });
 });
 
+describe('serving the built page', () => {
+  it('serves index.html with a Content-Security-Policy, and long-caches hashed assets', async () => {
+    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'flab-dist-'));
+    writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>lab</title>');
+    mkdirSync(path.join(dir, 'assets/pyodide'), { recursive: true });
+    writeFileSync(path.join(dir, 'assets/index-abc123.js'), 'console.log(1)');
+    writeFileSync(path.join(dir, 'assets/pyodide/pyodide.mjs'), 'export {}');
+    const app = createApp({ runner: fakeRunner(), presets, clientDir: dir });
+    const html = await request(app).get('/').expect(200);
+    expect(html.headers['content-security-policy']).toMatch(/default-src 'self'/);
+    expect(html.headers['content-security-policy']).toMatch(/'wasm-unsafe-eval'/);
+    expect(html.headers['content-security-policy']).not.toMatch(/'unsafe-eval'/);
+    expect(html.headers['cache-control']).toBe('no-cache');
+    expect((await request(app).get('/assets/index-abc123.js').expect(200)).headers['cache-control']).toMatch(/immutable/);
+    expect((await request(app).get('/assets/pyodide/pyodide.mjs').expect(200)).headers['cache-control']).toBe('public, max-age=86400');
+    await request(app).get('/api/nope').expect(404); // API 404s are not swallowed by the page
+    await request(app).get('/../package.json').expect(404);
+  });
+
+  it('serves no page when no client build is configured', async () => {
+    await request(make().app).get('/').expect(404);
+  });
+});
+
 describe('general', () => {
   it('returns JSON 404 for unknown API routes', async () => {
     const res = await request(make().app).get('/api/nope').expect(404);

@@ -79,12 +79,12 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
     - userPromptSubmit: feed still-failing checks back to Kiro
     - stop: unit suite when code changed during the turn
     - git pre-commit (`.githooks/`, `core.hooksPath`): secret scan, `.kiro/` tracked, changed presets compile, unit tests
-  - [ ] 11.2 Optional MCP server (e.g. docs or GitHub) and note how it helped.
-  - [ ] 11.3 Write `KIRO_USAGE.md` covering specs, steering, hooks, MCP, PBT, and vibe-coding comparison. _R9.4_
+  - [x] 11.2 Optional MCP server (e.g. docs or GitHub) and note how it helped. (decided against: built-in web, shell and browser tooling covered the need; recorded in KIRO_USAGE.md)
+  - [x] 11.3 Write `KIRO_USAGE.md` covering specs, steering, hooks, MCP, PBT, and vibe-coding comparison. _R9.4_
 
 - [ ] 12. Packaging and deployment
-  - [ ] 12.1 `docker-compose.yml` for one-command start. _R9.5_
-  - [ ] 12.2 README, `ARCHITECTURE.md`, security notes. _R9.3_
+  - [x] 12.1 `docker-compose.yml` for one-command start. _R9.5_ (multi-stage Dockerfile, sandbox images built by compose, Docker socket trade-off documented, `npm run check:prod` smoke test incl. CSP)
+  - [x] 12.2 README, `ARCHITECTURE.md`, security notes. _R9.3_
   - [ ] 12.3 Deploy to a dedicated small host (public URL) and smoke-test.
 
 - [ ] 13. Submission

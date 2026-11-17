@@ -23,7 +23,8 @@
     "build:sandbox": "docker build -t fortran-lab-sandbox:latest sandbox && docker build -t fortran-lab-python:latest -f sandbox/python.Dockerfile sandbox",
     "sandbox:run": "sh scripts/sandbox-run.sh",
     "check:browser": "node scripts/browser-check.mjs",
-    "convert": "node scripts/convert.mjs"
+    "convert": "node scripts/convert.mjs",
+    "check:prod": "node scripts/prod-check.mjs"
   },
   "devDependencies": {
     "fast-check": "^4.10.2",

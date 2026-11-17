@@ -1,0 +1,47 @@
+# One command: docker compose up --build   ->   http://localhost:8080
+# Reads optional settings from .env (see .env.example).
+name: fortran-lab
+
+services:
+  # Build-only services: they create the sandbox images the lab starts for every run.
+  sandbox-image:
+    build: { context: sandbox, dockerfile: Dockerfile }
+    image: fortran-lab-sandbox:latest
+    entrypoint: ["true"]
+    network_mode: none
+  python-image:
+    build: { context: sandbox, dockerfile: python.Dockerfile }
+    image: fortran-lab-python:latest
+    entrypoint: ["true"]
+    network_mode: none
+
+  lab:
+    build: .
+    image: fortran-lab:latest
+    depends_on:
+      sandbox-image: { condition: service_completed_successfully }
+      python-image: { condition: service_completed_successfully }
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8080}:3001" # local only; see README before exposing it
+    environment:
+      CONVERTER_PROVIDER: ${CONVERTER_PROVIDER:-auto}
+      AI_CONVERSIONS_PER_HOUR: ${AI_CONVERSIONS_PER_HOUR:-10}
+      RUNS_PER_MINUTE: ${RUNS_PER_MINUTE:-30}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_URL: ${OLLAMA_URL_IN_DOCKER:-http://host.docker.internal:11434}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-}
+      AWS_REGION: ${AWS_REGION:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # reach Ollama on the host (Linux; built in on Docker Desktop)
+    # The server starts sandbox containers through the host Docker engine. Access to the socket
+    # is equivalent to root on the host, so run this only on a machine dedicated to the lab.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Docker Desktop's socket is root-only; on Linux set LAB_USER=1000:<gid of the docker group>.
+    user: "${LAB_USER:-0:0}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
