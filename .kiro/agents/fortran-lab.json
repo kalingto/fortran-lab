@@ -2,29 +2,57 @@
   "name": "fortran-lab",
   "description": "Vintage Supercomputer Lab (Kiroween 2026): spec-driven work on the Fortran sandbox, converter and React lab, with guard and test hooks.",
   "prompt": "You are working on fortran-lab, a Kiroween 2026 Resurrection entry: Fortran runs in a gfortran Docker sandbox, a React lab plots the output, and a converter resurrects the Fortran as Python/NumPy. Work from the spec in .kiro/specs/fortran-lab (requirements, design, tasks) and the steering in .kiro/steering. Keep tasks.md checkboxes up to date, verify with tests (npm test; integration tests need Docker), and commit locally after each finished task. Never push, force anything, or change global settings without asking. If a hook report says checks are failing, fix them or explain why.",
-  "tools": ["*"],
-  "allowedTools": ["read", "grep", "glob"],
+  "tools": [
+    "*"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob"
+  ],
   "resources": [
     "file://.kiro/specs/fortran-lab/requirements.md",
     "file://.kiro/specs/fortran-lab/design.md",
-    "file://.kiro/specs/fortran-lab/tasks.md"
+    "file://.kiro/specs/fortran-lab/tasks.md",
+    "file://docs/HANDOFF.md"
   ],
   "hooks": {
     "agentSpawn": [
-      { "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" session-start.mjs", "timeout_ms": 30000 }
+      {
+        "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" session-start.mjs",
+        "timeout_ms": 30000
+      }
     ],
     "userPromptSubmit": [
-      { "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" prompt-context.mjs", "timeout_ms": 10000 }
+      {
+        "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" prompt-context.mjs",
+        "timeout_ms": 10000
+      }
     ],
     "preToolUse": [
-      { "matcher": "write", "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" guard.mjs", "timeout_ms": 10000 },
-      { "matcher": "shell", "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" guard.mjs", "timeout_ms": 10000 }
+      {
+        "matcher": "write",
+        "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" guard.mjs",
+        "timeout_ms": 10000
+      },
+      {
+        "matcher": "shell",
+        "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" guard.mjs",
+        "timeout_ms": 10000
+      }
     ],
     "postToolUse": [
-      { "matcher": "write", "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" after-write.mjs", "timeout_ms": 120000 }
+      {
+        "matcher": "write",
+        "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" after-write.mjs",
+        "timeout_ms": 120000
+      }
     ],
     "stop": [
-      { "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" turn-end.mjs", "timeout_ms": 150000 }
+      {
+        "command": "sh \"$(git rev-parse --show-toplevel)/.kiro/hooks/node.sh\" turn-end.mjs",
+        "timeout_ms": 150000
+      }
     ]
   },
   "welcomeMessage": "fortran-lab agent ready. Hooks: guard, after-write checks, end-of-turn tests. Type /hooks to see them."

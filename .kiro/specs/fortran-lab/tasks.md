@@ -92,6 +92,12 @@ Deadline: Dec 4, 2026, 2:00 PM PT. Aim to finish features by Nov 28 and use the 
   - [ ] 13.2 Post a blog (bonus) and a social post with `#KiroweenHackathon26` (bonus).
   - [ ] 13.3 Submit on Devpost with category **Resurrection**, GitHub URL, app URL, and write-up. _R9_
 
+- [ ] 14. Fortran Lab MCP server (plan in docs/HANDOFF.md)
+  - [ ] 14.1 `mcp/server.js` with the official MCP SDK over stdio; tools `run_fortran`, `convert_fortran`, `resurrect_and_compare`, `list_presets`, `get_preset` (read-only, same limits as the API, compact results). _R10_
+  - [ ] 14.2 Unit tests through the SDK's in-memory transport; Docker integration test (three-body byte-identical).
+  - [ ] 14.3 Register under `mcpServers` in `.kiro/agents/fortran-lab.json`; manual check in Kiro (`/tools`).
+  - [ ] 14.4 Requirements R10, design, README and KIRO_USAGE.md updates.
+
 ## Stretch goals
 - [ ] S1. Rust/WebAssembly conversion target with a server-side `wasm-pack` build step.
 - [ ] S2. More presets (pendulum, Lorenz attractor).
