@@ -11,8 +11,8 @@ This lab was built with **Kiro CLI 2.37.1** in the terminal, in one working sess
 | Custom agent | `fortran-lab` workspace agent: spec files as resources, read-only tools auto-approved, and all hooks | [`.kiro/agents/fortran-lab.json`](.kiro/agents/fortran-lab.json) |
 | Agent hooks | `agentSpawn`, `userPromptSubmit`, `preToolUse`, `postToolUse`, `stop`, plus a git pre-commit hook | [`.kiro/hooks/`](.kiro/hooks/) |
 | Property-based testing | fast-check properties for the parser, plotting, comparison, punched cards, rate limiter, hook rules and converter; a differential test against real gfortran | `*/test/*.test.js` |
-| Built-in tools | Web search and fetch for the Kiroween rules, Pyodide and Vite docs; shell for Docker, gfortran and headless Chrome; todo lists for multi-step tasks | – |
-| MCP | Not used. The built-in tools covered research, Docker and browser testing. | – |
+| Built-in tools | Web search and fetch for the Kiroween rules and the Pyodide, Vite and MCP SDK docs; shell for Docker, gfortran and headless Chrome; todo lists for multi-step tasks | – |
+| MCP | A custom **Fortran Lab MCP server** gives Kiro a sandboxed Fortran compiler, the converter and an equivalence checker as tools | [`mcp/`](mcp/) |
 
 ## 1. Spec first, then code
 
@@ -86,7 +86,22 @@ Kiro drove headless Chrome over the DevTools protocol, with no Puppeteer or Play
 
 `npm run check:browser` has 36 checks and `npm run check:prod` has 7, including frame times (worst frame 33 ms with 100,000 rows) and Resurrect inside Pyodide (byte-identical, about 6 s cold and 0.5 s warm).
 
-## 6. Human in the loop
+## 6. MCP: giving Kiro a Fortran compiler
+
+During the build, Kiro ran Fortran through ad-hoc shell commands. The [Fortran Lab MCP server](mcp/) turns the lab itself into tools any MCP host can call, using the same locked-down sandboxes as the web app:
+
+| Tool | Returns |
+|---|---|
+| `run_fortran` | Status, columns, row count, first and last rows, compiler messages with line numbers |
+| `convert_fortran` | The Python (helpers summarised), warnings, or the unsupported construct and its line |
+| `resurrect_and_compare` | Fortran in the gfortran sandbox and Python in the no-network Python sandbox, then the per-column differences and a verdict |
+| `list_presets`, `get_preset` | The example programs |
+
+- **Designed for a model as the reader:** every tool has input and output schemas, a description written for the model, and `readOnlyHint` so it can be auto-approved. Results are compact, so a 100,000-row run cannot flood the context, and errors such as compile failures come back as data the model can act on.
+- **Verified end to end:** `kiro-cli chat --agent fortran-lab --no-interactive "…get_preset for oscillator77, then resurrect_and_compare…"` made Kiro start the server, call both tools without any shell commands, and answer "identical, with 401 rows".
+- **Tested:** 16 tests through the SDK's in-memory transport, plus 5 that start the real stdio process with real Docker: both presets come back byte-identical, an edited oscillator with critical damping never crosses zero, and an infinite loop is stopped by the sandbox timeout.
+
+## 7. Human in the loop
 
 Kiro asked before consequential steps, and the user steered at many of them:
 
@@ -97,8 +112,8 @@ Kiro asked before consequential steps, and the user steered at many of them:
 
 ## Numbers
 
-- 13 commits, one or more per spec task. Every commit since the hooks were added has passed the pre-commit hook.
-- 426 automated tests (366 unit, 60 integration), plus 36 browser checks and 7 production checks.
+- 17 commits, one or more per spec task. Every commit since the hooks were added has passed the pre-commit hook.
+- 452 automated tests (387 unit, 65 integration), plus 36 browser checks, 7 production checks, and an end-to-end Kiro session using the MCP tools.
 - All four presets give **byte-identical** output in gfortran, CPython 3.14 and Pyodide (WebAssembly).
 
 ## What did not go perfectly

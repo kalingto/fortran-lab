@@ -98,6 +98,16 @@ Users edit classic Fortran physics programs in the browser. A Node.js server com
 5. THE Lab SHALL be reachable at a public URL with a working Runner, or the README SHALL give a one-command local start (`docker compose up`).
 6. THE project SHALL be built within the Submission Period (Oct 30 to Dec 4, 2026, 2:00 PM PT).
 
+### R10. MCP server
+**User story:** As a developer using an AI assistant (Kiro or another MCP host), I want the lab's sandbox and converter as tools, so the assistant can run and verify Fortran itself.
+
+1. THE Lab SHALL provide an MCP server over stdio with the tools `run_fortran`, `convert_fortran`, `resurrect_and_compare`, `list_presets` and `get_preset`.
+2. THE tools SHALL be read-only (no file writes) and SHALL declare this with MCP tool annotations.
+3. `run_fortran` and `resurrect_and_compare` SHALL use the same sandboxes and limits as the API (R2); converted Python SHALL run in the no-network Python sandbox, never on the host.
+4. THE tools SHALL return compact results (status, columns, row count, first and last rows, per-column differences), never the whole printout.
+5. THE server SHALL write only protocol messages to stdout.
+6. THE `fortran-lab` Kiro agent SHALL register the server and auto-approve its tools.
+
 ## Out of scope
 - User accounts, saved programs, or sharing links.
 - Rust/WebAssembly conversion (stretch goal, see tasks).

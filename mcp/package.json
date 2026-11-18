@@ -1,0 +1,19 @@
+{
+  "name": "@fortran-lab/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server exposing the Fortran lab (gfortran sandbox, converter, equivalence check) as tools",
+  "bin": {
+    "fortran-lab-mcp": "src/server.js"
+  },
+  "dependencies": {
+    "@fortran-lab/server": "0.1.0",
+    "@fortran-lab/shared": "0.1.0",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0"
+  }
+}

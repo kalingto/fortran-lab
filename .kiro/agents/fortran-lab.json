@@ -1,14 +1,15 @@
 {
   "name": "fortran-lab",
   "description": "Vintage Supercomputer Lab (Kiroween 2026): spec-driven work on the Fortran sandbox, converter and React lab, with guard and test hooks.",
-  "prompt": "You are working on fortran-lab, a Kiroween 2026 Resurrection entry: Fortran runs in a gfortran Docker sandbox, a React lab plots the output, and a converter resurrects the Fortran as Python/NumPy. Work from the spec in .kiro/specs/fortran-lab (requirements, design, tasks) and the steering in .kiro/steering. Keep tasks.md checkboxes up to date, verify with tests (npm test; integration tests need Docker), and commit locally after each finished task. Never push, force anything, or change global settings without asking. If a hook report says checks are failing, fix them or explain why.",
+  "prompt": "You are working on fortran-lab, a Kiroween 2026 Resurrection entry: Fortran runs in a gfortran Docker sandbox, a React lab plots the output, and a converter resurrects the Fortran as Python/NumPy. Work from the spec in .kiro/specs/fortran-lab (requirements, design, tasks) and the steering in .kiro/steering. Keep tasks.md checkboxes up to date, verify with tests (npm test; integration tests need Docker), and commit locally after each finished task. Never push, force anything, or change global settings without asking. If a hook report says checks are failing, fix them or explain why. Use the fortran-lab MCP tools (run_fortran, convert_fortran, resurrect_and_compare, list_presets, get_preset) to run and verify Fortran instead of ad-hoc shell commands.",
   "tools": [
     "*"
   ],
   "allowedTools": [
     "read",
     "grep",
-    "glob"
+    "glob",
+    "@fortran-lab"
   ],
   "resources": [
     "file://.kiro/specs/fortran-lab/requirements.md",
@@ -55,5 +56,15 @@
       }
     ]
   },
-  "welcomeMessage": "fortran-lab agent ready. Hooks: guard, after-write checks, end-of-turn tests. Type /hooks to see them."
+  "welcomeMessage": "fortran-lab agent ready. Hooks: guard, after-write checks, end-of-turn tests. Type /hooks to see them.",
+  "mcpServers": {
+    "fortran-lab": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "exec sh \"$(git rev-parse --show-toplevel)/mcp/run.sh\""
+      ],
+      "timeout": 120000
+    }
+  }
 }

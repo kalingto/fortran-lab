@@ -137,6 +137,12 @@ Note: Docker is a strong but not perfect boundary. For a public deployment run t
 - Node 24 LTS (`.nvmrc` = 24, `engines.node >= 22`). Use current Vite, Vitest, Express and fast-check. ESM modules throughout.
 - The Docker image for the server uses `node:24`.
 
+## MCP server (R10)
+`mcp/` workspace, official MCP TypeScript SDK v2 (`@modelcontextprotocol/server` 2.4, Zod 4 schemas), stdio transport (`serveStdio`). `mcp/run.sh` selects Node from `.nvmrc`; the `fortran-lab` agent starts it via `mcpServers` and allows `@fortran-lab`.
+- `createLabServer({ runner, runPython, presets })` in `mcp/src/tools.js` takes its dependencies, so tests pass fakes. Every tool has an input and output schema, `readOnlyHint: true`, and an AI-oriented description.
+- `run_fortran`: the API runner (same sandbox flags and limits; `maxConcurrent: 2`). `convert_fortran`: the rules converter; the helper block is replaced by a note naming the helpers unless `include_helpers` is true. `resurrect_and_compare`: Fortran run and conversion in parallel, Python in the `fortran-lab-python` container (`mcp/src/pythonSandbox.js`: no network, read-only, 256 MB, 30 s, 5 MB), then `compareTraces`.
+- Errors the model should react to (compile errors, timeouts, unsupported constructs) are ordinary results with a `status` or `verdict`; schema violations come back as `isError` results from the SDK; `maxToolInputElements: 100`.
+
 ## Kiro hooks
 Defined in the workspace agent `.kiro/agents/fortran-lab.json` (start with `kiro-cli chat --agent fortran-lab` or `/agent swap fortran-lab`). Scripts in `.kiro/hooks/` run through `node.sh`, which selects Node from `.nvmrc`. Rules live in `lib.mjs` and are unit- and property-tested (the gitignore matcher is checked against `git check-ignore`).
 - A `postToolUse` failure is shown to the user, saved in `.kiro/hooks/.state/state.json` (git-ignored), and passed to Kiro by the `userPromptSubmit` hook on the next prompt, because `postToolUse` output does not reach the model.

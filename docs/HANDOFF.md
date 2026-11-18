@@ -8,8 +8,9 @@ Done (each task has its own commit; see `git log`):
 - Tasks 1–11 and 12.1–12.2: sandbox, runner, presets (incl. a genuine FORTRAN 77 preset), API, React lab, converter, AI providers, Pyodide Resurrect with comparison, 1970s theme, card deck, hooks, Docker packaging, README, ARCHITECTURE.md, KIRO_USAGE.md.
 - Tests: 371 unit + 60 integration (`npm test`), 36 browser checks (`npm run check:browser`), 7 production checks (`npm run check:prod`).
 
+Done since: **Task 14, the Fortran Lab MCP server** (`mcp/`, SDK v2.4.0), verified end to end in Kiro.
+
 Open:
-- **Task 14: Fortran Lab MCP server** (next; planned in tasks.md and below).
 - Task 12.3: public URL (blocked on the user's hosting decision).
 - Task 13: video, blog/social posts, Devpost submission. Deadline **Dec 4, 2026, 2:00 PM PT**.
 - Task 6.5 (3D plot) deferred; stretch goals S1–S3.
@@ -25,7 +26,7 @@ Open:
 4. **KIRO_USAGE.md voice.** Offered: rewrite it in the user's first person, or add a first-person intro and keep the rest as evidence.
 5. The Official Rules page fetch was truncated; the user asked whether the rules require hand-written or AI code. Nothing found either way; offered to fetch the rest of the rules and check.
 
-## Next task: Fortran Lab MCP server (task 14)
+## Fortran Lab MCP server (task 14, done; original plan kept for reference)
 
 Goal: expose the lab as MCP tools so Kiro (or any MCP client) can run and verify Fortran, and so KIRO_USAGE.md can show MCP adding a real capability (it currently says "MCP: not used").
 
@@ -62,4 +63,6 @@ Goal: expose the lab as MCP tools so Kiro (or any MCP client) can run and verify
 - macOS has no `timeout` command.
 - gfortran -O2 on x86-64 does not fuse multiply-adds, which is why NumPy output is byte-identical; on ARM (for example an Oracle or Graviton host) expect last-bit differences unless the sandbox adds `-ffp-contract=off`.
 - NumPy's sin/tanh/atan can differ from glibc in the last bit; the differential test allows a few ulps.
+- MCP TypeScript SDK: v2 is the current generation (`@modelcontextprotocol/server`/`client` 2.4.0; `registerTool`, `serveStdio`, Zod 4 via `zod/v4`); `@modelcontextprotocol/sdk` 1.x is the legacy line.
+- `npm audit` (dev only) reports picomatch ReDoS GHSA-fc5q-39xc-vjpf affecting every version (no fix released as of Nov 17, 2026); it is in Vite/Vitest/static-copy tooling with our own glob patterns, and `npm audit --omit=dev` is clean. Re-check before submitting.
 - vite-plugin-static-copy 4 keeps directory structure and ignores exclude globs for absolute paths; list files explicitly with `rename: { stripBase: true }`.

@@ -10,7 +10,8 @@
   "workspaces": [
     "shared",
     "server",
-    "client"
+    "client",
+    "mcp"
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
@@ -24,7 +25,8 @@
     "sandbox:run": "sh scripts/sandbox-run.sh",
     "check:browser": "node scripts/browser-check.mjs",
     "convert": "node scripts/convert.mjs",
-    "check:prod": "node scripts/prod-check.mjs"
+    "check:prod": "node scripts/prod-check.mjs",
+    "mcp": "node mcp/src/server.js"
   },
   "devDependencies": {
     "fast-check": "^4.10.2",

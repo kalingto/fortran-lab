@@ -52,6 +52,26 @@ npm run dev             # API on :3001, page on http://127.0.0.1:5173
 | `npm run convert -- presets/threebody.f90` | Convert a Fortran file to Python on the command line |
 | `npm run sandbox:run -- presets/oscillator.f90` | Run a Fortran file in the sandbox by hand |
 
+## Use the lab from Kiro (MCP)
+
+`mcp/` is an MCP server that gives an AI assistant the lab's sandbox and converter as tools:
+
+| Tool | What it does |
+|---|---|
+| `run_fortran` | Compile and run in the gfortran sandbox; returns status, columns, row count, first and last rows, compiler messages |
+| `convert_fortran` | The rule-based converter; returns the Python, warnings, or the unsupported construct and its line |
+| `resurrect_and_compare` | Run the Fortran, convert it, run the Python in the no-network Python sandbox, and compare the printouts |
+| `list_presets`, `get_preset` | The example programs |
+
+All tools are read-only. The `fortran-lab` Kiro agent starts the server automatically and auto-approves its tools:
+
+```sh
+kiro-cli chat --agent fortran-lab
+> Run the oscillator preset with c = 4. Does it overshoot zero?
+```
+
+Other MCP hosts can start it with `sh mcp/run.sh` (stdio).
+
 ## Configuration
 
 Copy `.env.example` to `.env`; both `npm run dev` and `docker compose` read it.
@@ -92,6 +112,7 @@ server/         Express API, Docker runner, converter (server/src/converters/for
 shared/         trace parser used by both server and browser
 sandbox/        gfortran and Python sandbox images
 presets/        FORTRAN 77 and Fortran 90 physics programs
+mcp/            MCP server: the lab as tools for Kiro and other MCP hosts
 scripts/        dev server, browser checks, CLI tools
 test/           tests for the Kiro hooks
 ```
