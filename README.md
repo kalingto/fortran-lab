@@ -2,7 +2,7 @@
 
 **Kiroween 2026 · Resurrection category.** Edit classic FORTRAN 77 and Fortran 90 physics programs in the browser. A gfortran sandbox runs them and the lab plots the results live. Then one button resurrects the program as Python/NumPy, runs it in your browser with WebAssembly, and proves it prints the same numbers.
 
-![Three-body orbit resurrected: Python output is byte-identical(tested CPU x86_-64 only) to Fortran](docs/screenshots/resurrect.png)
+![Three-body orbit resurrected: Python output is byte-identical to Fortran](docs/screenshots/resurrect.png)
 
 ## What it does
 
@@ -11,7 +11,7 @@
 | **Edit** | Monaco editor with Fortran syntax colouring for fixed form (F77 punched-card layout) and free form (F90+). If the code's layout does not match the FORM setting, a hint names the line and offers a one-click switch. |
 | **Run** | `POST /api/run` compiles and runs the program with `gfortran -O2` in a throw-away container: no network, read-only file system, 128 MB memory, 1 CPU, 64 processes, 10 s timeout, 5 MB output cap. |
 | **Plot** | The printed numbers (`# t x v` header, then rows) become an animated canvas plot: time series or x–y paths, pan, zoom, 1:1 aspect, 60 fps with 100,000 rows. |
-| **Resurrect** | A rule-based converter turns the Fortran into readable Python/NumPy, Pyodide runs it in a Web Worker, and the lab compares the two printouts column by column. All four presets are **byte-identical**. |
+| **Resurrect** | A rule-based converter turns the Fortran into readable Python/NumPy, Pyodide runs it in a Web Worker, and the lab compares the two printouts column by column. All four presets are **byte-identical** (x86-64 only). |
 | **AI fallback** | For constructs the converter does not support (for example `GOTO`), an optional AI provider can convert instead: Ollama (local, free) or Amazon Bedrock (paid). AI code is checked before it reaches the browser and is labelled as AI-generated. |
 | **1970s lab** | CRT scanlines, a punched-card reader (real IBM 029 codes) while Fortran compiles, a CARD DECK view of the whole program, green-bar line-printer output, a Tektronix 4014 storage-tube plot style, and an "IT'S ALIVE!" sequence. Reduced-motion and contrast settings meet WCAG AA. |
 
