@@ -2,7 +2,7 @@
 
 **Kiroween 2026 · Resurrection category.** Edit classic FORTRAN 77 and Fortran 90 physics programs in the browser. A gfortran sandbox runs them and the lab plots the results live. Then one button resurrects the program as Python/NumPy, runs it in your browser with WebAssembly, and proves it prints the same numbers.
 
-![Three-body orbit resurrected: Python output is byte-identical to Fortran](docs/screenshots/resurrect.png)
+![Three-body orbit resurrected: Python output is byte-identical(tested CPU x86_-64 only) to Fortran](docs/screenshots/resurrect.png)
 
 ## What it does
 
